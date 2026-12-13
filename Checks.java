@@ -73,6 +73,7 @@ class Checks {
   Row posted=new Row(0,d,"Grand Frais",-8000,"Autre");posted.key="eb:1";Plan.merge(p,posted);ok(p.totals(m).pending==0&&posted.cat.equals("Courses"));
   Row twin=new Row(0,d,"Grand Frais",-8000,"Courses");twin.key="eb:2";Plan.merge(p,twin);ok(twin.kind==13);
   ok(p.category("Wero concert").equals("Loisirs"));ok(p.category("Wero loyer").equals("Loyer"));
+  Row mixed=new Row(0,d,"Wero",-20000,"");mixed.cat=split(mixed,"Courses",13000,"Cadeaux");ok(allocation(mixed).get("Cadeaux")==7000);reject(()->split(mixed,"Courses",20001,"Cadeaux"));
   System.out.println(count+" contrôles réussis");
  }
 }
