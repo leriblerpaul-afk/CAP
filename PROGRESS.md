@@ -21,3 +21,4 @@
 2. Tester les variantes Crédit Agricole anonymisées hors Git. Ajouter correspondance de colonnes, validation de devise et de signe, identifiants, rapprochement par carte et cycle, gestion des encours partiels. Actuellement un débit global mal typé peut fausser le bilan. Pas de calcul fiable du disponible futur.
 3. Compléter les tests obligatoires §24, notamment les chevauchements, ventilations, périodes et échéances. Ajouter les autres formats, partage Android, récurrences avancées, dépenses partagées et exports.
 4. Terminer phases 2 à 5. Prévisions quotidiennes, statistiques, coach avancé, détail Polynésie, notifications, modes clair et sombre, ergonomie et audits. Étude des agrégateurs encore partielle.
+- Recette complémentaire du 13 décembre 2026. APK signé de test installé avec succès sur émulateur Android 11 x86_64. Activité cap.finance.Main confirmée au premier plan par dumpsys après 30 secondes. Capture vide, rendu visuel et interactions non vérifiés.
