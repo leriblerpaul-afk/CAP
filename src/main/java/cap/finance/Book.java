@@ -7,7 +7,7 @@ import java.time.*;
 import java.util.*;
 
 final class Book {
- static final String[] types={"Compte","Encours carte","Achat carte réglé","Débit global carte","Virement interne","Revenu prévu","Charge prévue","Enveloppe","Projet","Règle","Solde constaté","Épargne versée"};
+ static final String[] types={"Compte","Encours carte","Achat carte réglé","Débit global carte","Virement interne","Revenu prévu","Charge prévue","Enveloppe","Projet","Règle","Solde constaté","Épargne versée","Épargne prévue","À contrôler","Déjà épargné","Échéance"};
  static long cents(String s){
   s=s.replaceAll("[ €\\u00a0\\u202f]","").replace(',','.');
   if(!s.matches("[+-]?[0-9]{1,10}(\\.[0-9]{1,2})?"))throw new IllegalArgumentException("Montant invalide");
@@ -22,7 +22,7 @@ final class Book {
   String name,cat,batch="",key="";
   long amount;
   Row(int k,LocalDate d,String n,long a,String c){
-   if(k<0||k>=types.length||n.trim().isEmpty()||n.length()>512||c.length()>128||a>999999999999L||a< -999999999999L||k>=5&&k!=10&&a<0||d.getYear()<1900||d.getYear()>2200)throw new IllegalArgumentException();
+   if(k<0||k>=types.length||n.trim().isEmpty()||n.length()>512||c.length()>128||a>999999999999L||a< -999999999999L||k>=5&&k!=10&&k!=13&&a<0||d.getYear()<1900||d.getYear()>2200)throw new IllegalArgumentException();
    kind=k;date=d;name=n.trim();amount=a;cat=c.trim();
   }
   String fingerprint(){return date+"|"+amount+"|"+norm(name);}
@@ -31,12 +31,14 @@ final class Book {
  ArrayList<Row> rows=new ArrayList<>();
  String category(String name){
   String n=" "+norm(name)+" ";
+  if(n.contains(" wero ")&&n.contains(" loyer "))return "Loyer";
+  if(n.contains(" wero ")&&n.contains(" concert "))return "Loisirs";
   for(int i=rows.size()-1;i>=0;i--){
    Row r=rows.get(i);
    if(r.kind==9&&!norm(r.name).isEmpty()&&n.contains(" "+norm(r.name)+" "))return r.cat;
   }
-  String[] patterns={"dac|station|essence|carburant","leclerc|grand frais|super u|intermarche|carrefour|lidl|aldi","loyer","myprotein","mc donald s|mcdonald s|mcdo","salaire|paie","sncf|ter","netflix|spotify"};
-  String[] cats={"Carburant","Courses","Loyer","Compléments","Restaurants","Revenus","Train","Abonnements"};
+  String[] patterns={"dac|station|essence|carburant","leclerc|grand frais|super u|intermarche|carrefour|lidl|aldi","loyer|electricite|edf","myprotein","mc donald s|mcdonald s|mcdo","salaire|paie","sncf|ter","netflix|spotify","concert|cinema","pharmacie","restaurant|burger king|kfc"};
+  String[] cats={"Carburant","Courses","Loyer","Compléments","Restaurants","Revenus","Train","Abonnements","Loisirs","Santé","Restaurants"};
   for(int i=0;i<patterns.length;i++)if(n.matches(".* ("+patterns[i]+") .*"))return cats[i];
   return "À vérifier";
  }
