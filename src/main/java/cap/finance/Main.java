@@ -32,7 +32,7 @@ public class Main extends Activity {
   getWindow().addFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE);
   worker.execute(()->{
    Runnable end;
-   try{end=t.run();}catch(Exception e){end=()->msg(e instanceof IOException?"Action impossible. Vérifiez la connexion, la configuration ou le fichier.":"Échec • Vérifiez les données saisies.");}
+   try{end=t.run();}catch(Exception e){end=()->msg(e instanceof Bank.Failure?Bank.explain(e):e instanceof IOException?"Action impossible. Vérifiez la connexion, la configuration ou le fichier.":"Échec • Vérifiez les données saisies.");}
    Runnable done=end;
    runOnUiThread(()->{
     busy=false;getWindow().clearFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE);
@@ -131,12 +131,21 @@ public class Main extends Activity {
   LinearLayout hero=card("DISPONIBLE ESTIMÉ");
   ((TextView)hero.getChildAt(0)).setTextColor(0xff99ecda);
   GradientDrawable gradient=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{navy,0xff10555e});gradient.setCornerRadius(dp(24));hero.setBackground(gradient);
-  label(hero,t.income==0?"À compléter":plan.review>0?"À vérifier":cash(plan.available),32,0xffffffff);
+  label(hero,plan.review>0?"À vérifier":t.income==0?"À compléter":cash(plan.available),32,0xffffffff);
+  if(bank.config.has("last")){
+   if(bank.config.optBoolean("balance")){
+    for(Row row:rows)if(row.key.equals("bank-balance")){
+     label(hero,row.name+"   "+cash(row.amount)+"  •  "+row.date,14,0xff99ecda);break;
+    }
+   }else label(hero,"Solde bancaire indisponible",15,0xffffd087);
+   if(bank.config.optInt("count")==0)label(hero,"Aucune opération reçue sur 90 jours",15,0xffffd087);
+   else label(hero,"Détail carte différée à vérifier",14,0xffffd087);
+  }
   label(hero,"Dépenses   "+cash(t.out)+"\nÉpargne versée   "+cash(t.saved)+"   /   "+cash(plan.target),15,0xffe8fafa);
   TextView status=btn(hero,bank.status()+"   ›",()->{if(bank.ready())refresh();else connect();});status.setTextColor(0xff91ebd9);
   hero.setOnClickListener(v->finances());
   if(!book.rows.isEmpty())btn(hero,"Détail du calcul   ›",this::finances).setTextColor(0xffe6f4f4);
-  if(book.rows.isEmpty()){
+  if(book.rows.isEmpty()&&!bank.ready()){
    LinearLayout start=card("Bienvenue à bord");
    info(start,"Chaque euro a une destination.");
    btn(start,"Configurer mon mois   →",this::setup);
@@ -312,7 +321,7 @@ public class Main extends Activity {
   LinearLayout l=box(false);
   Spinner sp=new Spinner(new ContextThemeWrapper(this,dark?android.R.style.Theme_Material:android.R.style.Theme_Material_Light));sp.setAdapter(new ArrayAdapter<>(sp.getContext(),android.R.layout.simple_spinner_dropdown_item,k<5?Arrays.copyOf(types,5):types));sp.setSelection(k);l.addView(sp);
   sp.setEnabled(k<5||k==13);if(k>=5&&k!=13)sp.setVisibility(View.GONE);
-  info(l,k==13?"Choisissez le type correct ou supprimez le doublon.":k<5?"Dépense négative, revenu positif. Remboursement possible par catégorie.":k==8?"Nom unique, cible et échéance":k==9?"Motif du libellé et catégorie. La dernière règle ajoutée est prioritaire.":k==7?"Reconduit chaque mois jusqu’au prochain budget de même nom.":k==15?"Paiement prévu, à titre indicatif.":k==11?"Montant positif transféré vers le projet indiqué en catégorie.":k==10?"Solde signé et date du constat.":"Montant positif mensuel dès le mois indiqué.");
+  info(l,k==13?"Vérifiez dans Ma Banque. Utilisez Débit global carte uniquement si les achats sont détaillés. Sinon choisissez Compte.":k<5?"Dépense négative, revenu positif. Remboursement possible par catégorie.":k==8?"Nom unique, cible et échéance":k==9?"Motif du libellé et catégorie. La dernière règle ajoutée est prioritaire.":k==7?"Reconduit chaque mois jusqu’au prochain budget de même nom.":k==15?"Paiement prévu, à titre indicatif.":k==11?"Montant positif transféré vers le projet indiqué en catégorie.":k==10?"Solde signé et date du constat.":"Montant positif mensuel dès le mois indiqué.");
   EditText name=field(l,"Libellé",old!=null?old.name:k==8?"Polynésie 2027":k==10?"Compte courant":k==11?"Versement":"");
   EditText amount=field(l,"Montant en €",old==null?"":money(old.amount).replace(" €",""));
   if(k==9)amount.setVisibility(View.GONE);
@@ -422,17 +431,24 @@ public class Main extends Activity {
   if(!bank.ready()){connect();return;}
   msg("Actualisation en cours…");
   async(()->{
-   try{Book latest=vault.load();bank.sync(latest);return ()->{book=latest;draw();msg("Compte actualisé");};}
+   try{
+    Vault current=new Vault(getNoBackupFilesDir());
+    Bank link=new Bank(getNoBackupFilesDir(),current);
+    Book latest=current.load();
+    if(!link.ready())throw new Bank.Failure("Reconnectez la banque.");
+    try{link.sync(latest);}catch(Exception ex){return ()->{bank=link;vault=current;book=latest;draw();msg(Bank.explain(ex));};}
+    return ()->{book=latest;bank=link;vault=current;draw();msg(link.config.optInt("count")==0?"Aucune opération reçue sur 90 jours":link.config.optInt("count")+" opérations reçues. Vérifiez le détail carte.");};
+   }
    catch(Exception e){return ()->{draw();msg(bank.config.optBoolean("expired")?"Renouvelez l’autorisation":"Actualisation indisponible. Données locales conservées.");};}
   });
  }
  void connect(){
   if(hidden)return;
   LinearLayout l=box(false);
-  info(l,"Lecture seule via Enable Banking. Utilisez le code privé du relais CAP, jamais votre mot de passe bancaire.");
-  EditText token=field(l,"Code CAP_TOKEN","");token.setInputType(129);
+  info(l,"Crédit Agricole • Accès réel en lecture seule. Saisissez le code CAP de production. Validez ensuite dans le parcours officiel de la banque.");
+  EditText token=field(l,"Code CAP_TOKEN de production","");token.setInputType(129);token.setImeOptions(android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
   dialog("Connexion bancaire",l,"Choisir la banque",()->{
-   String key=val(token);if(!key.matches("[a-zA-Z0-9]{40,128}"))throw new IllegalArgumentException();
+   String key=val(token);token.setText("");if(!key.matches("[a-zA-Z0-9]{40,128}"))throw new IllegalArgumentException();
    async(()->{
     Bank fresh=new Bank(getNoBackupFilesDir(),vault);
     fresh.config=new org.json.JSONObject().put("token",key);
@@ -453,25 +469,26 @@ public class Main extends Activity {
  }
  void callback(Intent intent){
   Uri data=intent.getData();intent.setData(null);
-  if(data==null||!"capfinance".equals(data.getScheme())||!"retour".equals(data.getHost()))return;
+  if(data==null||!"capfinanceprivee".equals(data.getScheme())||!"retour".equals(data.getHost()))return;
   if(!data.isHierarchical())return;String state=data.getQueryParameter("state"),code=data.getQueryParameter("code");
-  if(code==null||state==null||state.isEmpty()||!bank.config.has("state")||!state.equals(bank.config.optString("state"))||System.currentTimeMillis()-bank.config.optLong("issued")>900000){msg("Autorisation invalide ou expirée");return;}
+  if(code==null||code.isEmpty()||code.length()>4096||state==null||state.isEmpty()||!bank.config.has("state")||!state.equals(bank.config.optString("state"))||System.currentTimeMillis()-bank.config.optLong("issued")>900000){msg("Autorisation invalide ou expirée");return;}
   async(()->{
    bank.config.remove("state");bank.save();
    org.json.JSONObject grant=bank.call("exchange",new org.json.JSONObject().put("code",code));
    org.json.JSONArray list=grant.getJSONArray("accounts");
+   if(list.length()==0)throw new Bank.Failure("Aucun compte autorisé. Vérifiez le rattachement dans Enable Banking.");
    String[] names=new String[list.length()];
    for(int j=0;j<names.length;j++)names[j]=list.getJSONObject(j).getString("name");
    return ()->new AlertDialog.Builder(this,dark?android.R.style.Theme_Material_Dialog_Alert:android.R.style.Theme_Material_Light_Dialog_Alert).setTitle("Compte courant en euros").setItems(names,(d,i)->async(()->{
     org.json.JSONObject a=list.getJSONObject(i);
-    if(!a.optString("currency","EUR").equals("EUR"))throw new IOException();
+    if(!a.optString("currency","EUR").equals("EUR"))throw new Bank.Failure("Sélectionnez un compte en euros.");
     bank.config.put("session",grant.getString("session")).put("uid",a.getString("uid")).put("identity",a.getString("identity")).put("index",i);
     bank.save();return ()->{Daily.schedule(this);refresh();};
    })).show();
   });
  }
  void settings(){
-  new AlertDialog.Builder(this,dark?android.R.style.Theme_Material_Dialog_Alert:android.R.style.Theme_Material_Light_Dialog_Alert).setTitle("CAP   •   0.2").setItems(new String[]{"Mon mois",bank.ready()?"État bancaire":"Connecter ma banque",dark?"Mode clair":"Mode sombre","Sauvegarder","Restaurer","Déconnecter la banque","Effacer le carnet"},(d,i)->{
+  new AlertDialog.Builder(this,dark?android.R.style.Theme_Material_Dialog_Alert:android.R.style.Theme_Material_Light_Dialog_Alert).setTitle("CAP Privé   •   0.3").setItems(new String[]{"Mon mois",bank.ready()?"État bancaire":"Connecter ma banque",dark?"Mode clair":"Mode sombre","Sauvegarder","Restaurer","Déconnecter la banque","Effacer le carnet"},(d,i)->{
    if(i==0)finances();
    if(i==1){
     if(!bank.ready())connect();
@@ -481,10 +498,10 @@ public class Main extends Activity {
    if(i==3){if(book.rows.isEmpty())msg("Carnet vide");else pick(2);}
    if(i==4)pick(3);
    if(i==5)confirm("Révoquer la session et retirer la connexion ?",()->async(()->{
-    if(bank.config.has("session"))bank.call("disconnect",new org.json.JSONObject().put("session",bank.config.getString("session")));
-    bank.file.delete();bank.config=new org.json.JSONObject();getSystemService(android.app.job.JobScheduler.class).cancel(72);return this::draw;
+    if(bank.config.has("session")&&!bank.config.optBoolean("expired"))bank.call("disconnect",new org.json.JSONObject().put("session",bank.config.getString("session")));
+    bank.clear();getSystemService(android.app.job.JobScheduler.class).cancel(72);return this::draw;
    }));
-   if(i==6){if(bank.config.has("session"))msg("Déconnectez la banque avant effacement.");else confirm("Effacer définitivement les données locales ?",()->{bank.file.delete();commit(new Book());});}
+   if(i==6){if(bank.config.has("session"))msg("Déconnectez la banque avant effacement.");else confirm("Effacer définitivement les données locales ?",()->{bank.clear();commit(new Book());});}
   }).show();
  }
  void password(int code,Uri uri){
