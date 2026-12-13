@@ -65,6 +65,14 @@ class Checks {
    Totals check=ledger.totals(YearMonth.of(2026,11));
    ok(check.out==16050);ok(check.cash== -16050);
   }
+  Book p=new Book();
+  p.rows.add(new Row(0,d,"Salaire",210000,"Revenus"));p.rows.add(new Row(6,d,"Loyer",64000,""));p.rows.add(new Row(12,d,"Réserve",30000,""));
+  YearMonth m=YearMonth.from(d);ok(new Plan(p,m).available==116000);
+  p.rows.add(new Row(0,d,"Wero Loyer",-64000,"Loyer"));ok(new Plan(p,m).available==116000);
+  Row pending=new Row(1,d,"Grand Frais",-8000,"Courses");pending.key="eb:1";Plan.merge(p,pending);Plan.merge(p,pending);ok(new Plan(p,m).available==108000);
+  Row posted=new Row(0,d,"Grand Frais",-8000,"Autre");posted.key="eb:1";Plan.merge(p,posted);ok(p.totals(m).pending==0&&posted.cat.equals("Courses"));
+  Row twin=new Row(0,d,"Grand Frais",-8000,"Courses");twin.key="eb:2";Plan.merge(p,twin);ok(twin.kind==13);
+  ok(p.category("Wero concert").equals("Loisirs"));ok(p.category("Wero loyer").equals("Loyer"));
   System.out.println(count+" contrôles réussis");
  }
 }
