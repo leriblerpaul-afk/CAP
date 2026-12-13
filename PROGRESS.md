@@ -1,4 +1,9 @@
-# CAP Privé • 0.3.0 • 13 décembre 2026
+# CAP Privé • 0.3.1 • 13 décembre 2026
+
+## Correctif du 13 décembre 2026
+- Fermeture probable après connexion sur Android 14+ en 0.3.0. Ajout de ACCESS_NETWORK_STATE, contrôle avant planification et isolation des refus JobScheduler. Aucun changement de format ou de clé du carnet.
+- 50 contrôles JVM réussis avec les fichiers synthétiques, dont cinq sur la planification. Manifeste compilé et certificat identique vérifiés. Mise à jour 0.3.0 vers 0.3.1 sans désinstallation puis deux lancements après arrêt forcé réussis sur Android 11 sans compte bancaire. Aucun test direct sur le Samsung connecté. Lint release hors ligne toujours indisponible.
+- SHA-256 CAP-0.3.1.apk 5bfa0a36934eddbfbace23bb866a19d246b17c2a78987664e40bbd483eac64a7
 
 Branche refonte. Paquet fr.cap.finance.privee indépendant de la Sandbox fr.cap.finance.personnelle. Ne jamais restaurer les données fictives dans CAP Privé.
 
