@@ -22,6 +22,7 @@ jobs:
           gradle-version: '8.14.3'
       - run: bash check.sh
       - run: node relay/test.mjs
+      - run: node relay/production/test.mjs
       - run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0'
       - run: gradle assembleDebug
       - run: '"$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose build/outputs/apk/debug/CAP-debug.apk'
