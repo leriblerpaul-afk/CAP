@@ -58,6 +58,13 @@ class Checks {
   reject(()->Crypto.restore(saved,"autre mot de passe"));
   saved[40]^=1;reject(()->Crypto.restore(saved,pwd));reject(()->Crypto.backup(new Book(),pwd));
   reject(()->Book.decode(new byte[]{1,2,3}));
+  if(args.length>0){
+   Book ledger=new Book();
+   for(String path:args)ledger.rows.addAll(new Statement().read(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(path)),ledger,path.endsWith("xlsx")?2:0));
+   ok(ledger.rows.size()==3);
+   Totals check=ledger.totals(YearMonth.of(2026,11));
+   ok(check.out==16050);ok(check.cash== -16050);
+  }
   System.out.println(count+" contrôles réussis");
  }
 }
