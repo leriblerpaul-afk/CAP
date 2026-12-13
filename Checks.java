@@ -1,0 +1,63 @@
+package cap.finance;
+
+import java.time.*;
+import java.util.*;
+import java.io.*;
+import java.util.zip.*;
+import static cap.finance.Book.*;
+import static java.nio.charset.StandardCharsets.UTF_8;
+
+class Checks {
+ static int count;
+ static void ok(boolean b){if(!b)throw new AssertionError("Échec "+(count+1));count++;}
+ interface Attempt{void run()throws Exception;}
+ static void reject(Attempt t){try{t.run();}catch(Exception e){ok(true);return;}throw new AssertionError("Rejet attendu");}
+ static byte[] zip(String path,String xml)throws Exception{
+  ByteArrayOutputStream buf=new ByteArrayOutputStream();
+  try(ZipOutputStream z=new ZipOutputStream(buf)){z.putNextEntry(new ZipEntry(path));z.write(xml.getBytes(UTF_8));}
+  return buf.toByteArray();
+ }
+ public static void main(String[] args)throws Exception{
+  Book b=new Book();
+  ok(cents("-1 234,56 €")==-123456);
+  reject(()->cents("1.234"));reject(()->Statement.day("31/02/2026"));
+  for(int m=1;m<=12;m++){
+   LocalDate d=LocalDate.of(2026,m,1);
+   b.rows.add(new Row(0,d,"Salaire",210000,"Revenus"));
+   b.rows.add(new Row(0,d,"Loyer",-64000,"Loyer"));
+   b.rows.add(new Row(2,d,"Grand Frais",-8000,"Courses"));
+   b.rows.add(new Row(3,d.plusDays(24),"Relevé carte",-8000,"Carte"));
+   b.rows.add(new Row(0,d,"Retour",2000,"Remboursement Courses"));
+   b.rows.add(new Row(11,d,"Versement",30000,"Voyage"));
+   Totals t=b.totals(YearMonth.from(d));
+   ok(t.net()==110000&&t.out==70000&&t.cash==110000&&t.by.get("Courses")==6000);
+  }
+  ok(b.category("Intermarché DAC").equals("Carburant"));
+  ok(b.category("Super U").equals("Courses"));
+  ok(b.category("Wero").equals("À vérifier"));
+  LocalDate d=LocalDate.of(2027,1,1);
+  b.rows.add(new Row(9,d,"Wero Test",0,"Courses"));ok(b.category("Wero Test 42").equals("Courses"));
+  ok(monthly(new Row(8,d.plusMonths(2),"Voyage",10000,""),d,0)==3334);
+  String csv="Banque fictive\nDate;Libellé;Débit;Crédit\n01/01/2027;\"Super U; Test\";12,34;\n01/01/2027;Salaire;;100\n";
+  List<Row> rows=new Statement().read(csv.getBytes(UTF_8),b,0);
+  ok(rows.size()==2&&rows.get(0).amount==-1234&&rows.get(1).amount==10000);
+  b.rows.addAll(rows);
+  ok(b.possible(new Statement().read(csv.getBytes(UTF_8),b,0).get(0)));
+  ok(!b.possible(new Row(0,d,"Autre",-1234,"")));
+  String ods="<table xmlns:t='urn:table' xmlns:o='urn:office'><t:table-row><t:table-cell><p>Date</p></t:table-cell><t:table-cell><p>Libellé</p></t:table-cell><t:table-cell><p>Débit (€)</p></t:table-cell></t:table-row><t:table-row><t:table-cell o:date-value='2027-01-01'/><t:table-cell><p>Loyer</p></t:table-cell><t:table-cell o:value='600.01'/></t:table-row></table>";
+  ok(new Statement().read(zip("content.xml",ods),b,0).get(0).amount==-60001);
+  String x="<worksheet><row><c><v>Date</v></c><c><v>Libellé</v></c><c><v>Montant</v></c></row><row><c><v>2027-01-02</v></c><c><v>Grand Frais</v></c><c><v>-80</v></c></row></worksheet>";
+  Row card=new Statement().read(zip("xl/worksheets/sheet1.xml",x),b,1).get(0);
+  b.rows.add(card);ok(b.totals(YearMonth.from(d)).pending==8000);
+  card.kind=2;ok(b.totals(YearMonth.from(d)).pending==0);
+  reject(()->new Statement().read(zip("content.xml","<!DOCTYPE table>"+ods),b,0));
+  reject(()->new Statement().read(new byte[0],b,0));
+  String pwd="test uniquement";
+  byte[] saved=Crypto.backup(b,pwd);
+  ok(Arrays.equals(Crypto.restore(saved,pwd).encode(),b.encode()));
+  reject(()->Crypto.restore(saved,"autre mot de passe"));
+  saved[40]^=1;reject(()->Crypto.restore(saved,pwd));reject(()->Crypto.backup(new Book(),pwd));
+  reject(()->Book.decode(new byte[]{1,2,3}));
+  System.out.println(count+" contrôles réussis");
+ }
+}
