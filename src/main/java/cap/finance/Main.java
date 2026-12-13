@@ -45,9 +45,12 @@ public class Main extends Activity {
   getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
   TextView loading=new TextView(this);loading.setText("   CAP   •   Ouverture du coffre…");loading.setGravity(17);setContentView(loading);
   async(()->{
-   try{vault=new Vault(getNoBackupFilesDir());book=vault.load();bank=new Bank(getNoBackupFilesDir(),vault);return ()->{draw();if(getIntent().getData()!=null)callback(getIntent());else if(bank.ready()){Daily.schedule(this);if(System.currentTimeMillis()-bank.config.optLong("last")>21600000L)refresh();}};}
+   try{vault=new Vault(getNoBackupFilesDir());book=vault.load();bank=new Bank(getNoBackupFilesDir(),vault);return ()->{draw();if(getIntent().getData()!=null)callback(getIntent());else if(bank.ready()){scheduleDaily();if(System.currentTimeMillis()-bank.config.optLong("last")>21600000L)refresh();}};}
    catch(Exception e){return ()->loading.setText("Coffre inaccessible. Conservez les données de l’application.");}
   });
+ }
+ private void scheduleDaily(){
+  if(!Daily.schedule(this))msg("Synchronisation quotidienne indisponible. Actualisation manuelle possible.");
  }
  protected void onDestroy(){worker.shutdown();super.onDestroy();}
  public void onBackPressed(){if(!busy){if(tab!=0){tab=0;draw();}else super.onBackPressed();}}
@@ -483,12 +486,12 @@ public class Main extends Activity {
     org.json.JSONObject a=list.getJSONObject(i);
     if(!a.optString("currency","EUR").equals("EUR"))throw new Bank.Failure("Sélectionnez un compte en euros.");
     bank.config.put("session",grant.getString("session")).put("uid",a.getString("uid")).put("identity",a.getString("identity")).put("index",i);
-    bank.save();return ()->{Daily.schedule(this);refresh();};
+    bank.save();return ()->{scheduleDaily();refresh();};
    })).show();
   });
  }
  void settings(){
-  new AlertDialog.Builder(this,dark?android.R.style.Theme_Material_Dialog_Alert:android.R.style.Theme_Material_Light_Dialog_Alert).setTitle("CAP Privé   •   0.3").setItems(new String[]{"Mon mois",bank.ready()?"État bancaire":"Connecter ma banque",dark?"Mode clair":"Mode sombre","Sauvegarder","Restaurer","Déconnecter la banque","Effacer le carnet"},(d,i)->{
+  new AlertDialog.Builder(this,dark?android.R.style.Theme_Material_Dialog_Alert:android.R.style.Theme_Material_Light_Dialog_Alert).setTitle("CAP Privé   •   0.3.1").setItems(new String[]{"Mon mois",bank.ready()?"État bancaire":"Connecter ma banque",dark?"Mode clair":"Mode sombre","Sauvegarder","Restaurer","Déconnecter la banque","Effacer le carnet"},(d,i)->{
    if(i==0)finances();
    if(i==1){
     if(!bank.ready())connect();
