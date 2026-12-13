@@ -1,18 +1,17 @@
-# CAP • 0.2.0 • 13 décembre 2026
+# CAP Privé • 0.3.0 • 13 décembre 2026
 
-Branche refonte. Version de test, données fictives uniquement. Main reste en 0.1. Reprendre par ENABLE_BANKING.md.
+Branche refonte. Paquet fr.cap.finance.privee indépendant de la Sandbox fr.cap.finance.personnelle. Ne jamais restaurer les données fictives dans CAP Privé.
 
 ## Réalisé
-- Relais Vercel HTTPS en ligne, accès par jeton privé, signature RSA serveur, flux AIS, sélection d’un compte EUR, synchronisation paginée, révocation, stockage local chiffré. Actualisation manuelle, à l’ouverture après six heures et tâche quotidienne selon Android.
-- Trois onglets, thèmes, icône adaptative, diagramme, jauges, lagon et bateau animés. Prévisions, ventilation, règles, remboursements, objectifs et simulation. Conservation du coffre et des imports.
+- Relais Vercel cap-finances-prive-72f6 déployé. Contrôle serveur des métadonnées de production et du catalogue Crédit Agricole, signature RSA, lecture seule. Pas de demande d’autorisation ou de donnée de compte effectuée par le développeur.
+- Retour Android dédié, contrôle d’état, carnet et jeton chiffrés, une caisse puis un compte EUR. Alertes en cas de réponse vide, dates et type de solde, débits globaux suspects à confirmer. Synchronisation manuelle, à l’ouverture après six heures et tâche quotidienne selon Android.
+- Trois onglets, thèmes, budgets, ventilation, règles, remboursements, objectifs et simulation repris de la 0.2.
 
 ## Vérifié
-- 45 contrôles JVM dont imports ODS et XLSX fictifs, ventilation, doublons, charges, disponible, sauvegarde et restauration mémoire. Tests Node du relais avec API simulée.
-- Vercel a obtenu HTTP 200 sur /application en SANDBOX, /aspsps et /auth Mock ASPSP. Le déploiement de contrôle a ensuite échoué faute de dossier public. Redéploiement standard réussi, READY. Retour public 200, API sans jeton 401. Aucun secret journalisé par le code de test.
-- Compilation locale debug et release, lint release exclu localement car absent du cache hors ligne. APK de test signé v3 installé et lancé sur émulateur Android 11. Vérification visuelle des trois écrans avec et sans données fictives sur variante de recette. APK livré vide, accueil vérifié. SHA-256 39905edafe0c52a79785a04975b619bd26d6c6536cde2e1334405f06decb10a9.
+- Précontrôle réel Enable Banking réussi sur /application et /aspsps. Pages HTTPS 200 et API sans authentification 401. Tests Node des deux relais avec réponses bancaires simulées. 45 contrôles JVM dont imports ODS et XLSX fictifs, ventilation, doublons, charges, disponible et restauration mémoire.
+- Compilation locale release, lint release exclu localement car absent du cache hors ligne. APK v3 installé sur émulateur Android 11. SHA-256 65e25b4af3e8e844167c60bfe2ae4d0d241ca12532b260d28329cb565f6ba750. Aucune exécution Actions confirmée. Clé de signature Android locale hors Git, pérennité non garantie.
 
-## Suite impérative
-1. Finaliser sur téléphone l’autorisation simulée. Tester retour du navigateur, session, soldes, pagination, réimport, expiration, révocation et reprise hors ligne. Aucun essai sur compte réel effectué.
-2. Fiabiliser cartes et rapprochements. Un compte à la fois. Absence de référence, montants modifiés, changement de référence, coexistence entre imports et API ou débit global mal reconnu nécessitent contrôle. Pas de rapprochement certain par cycle. Les prévisions peuvent être incomplètes.
-3. Valider persistance, concurrence avec tâche quotidienne, migration, restauration interappareils, protection biométrique, signature durable, sécurité du relais et confidentialité des journaux hébergeur avant production. Aucun test Samsung ni exécution Actions confirmés.
-4. Compléter recommandations, historique hors vacances, images personnalisées, faisabilité et calcul par échéance. Contrôler le thème sombre et l’accessibilité.
+## Suite
+1. Autorisation personnelle sur téléphone et vérification des réponses. Relever uniquement les compteurs, la présence du solde et des encours. Tester expiration, révocation, nouvelle synchronisation et reprise hors ligne.
+2. Contrôler carte et rapprochements. Absence de référence, montant modifié, changement de référence, mélange imports et API ou débit global mal reconnu nécessitent contrôle. Un compte à la fois, aucun rapprochement certain par cycle. Ne pas s’appuyer sur la projection sans comparaison avec Ma Banque.
+3. Vérifier la rétention des journaux hébergeur, le retour bancaire, la biométrie, la restauration interappareils et la conservation durable de signature avant mise à jour. Pas de recette Samsung. Compléter recommandations, historique hors vacances et échéances.
