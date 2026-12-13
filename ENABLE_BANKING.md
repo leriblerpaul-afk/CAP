@@ -1,4 +1,17 @@
-# Connecter CAP en toute sécurité
+# CAP Privé 0.3 • Connexion au Crédit Agricole
+
+1. Installer CAP Privé. La version de test CAP reste séparée. Ne jamais importer le carnet fictif.
+2. Appuyer sur **Connecter ma banque** et saisir le CAP_TOKEN du projet cap-finances-prive-72f6 dans CAP Privé. Le CAP_TOKEN de test ne fonctionne pas ici. Ne fournir ni mot de passe bancaire, ni clé privée, ni EB_ID.
+3. Choisir la caisse régionale du compte déjà rattaché à Enable Banking. Vérifier les informations présentées et autoriser uniquement la consultation de comptes. Terminer l’authentification dans le parcours officiel. Refuser toute demande de paiement.
+4. Appuyer sur **Revenir dans CAP** dans Chrome sur le même appareil, puis sélectionner le compte courant en euros. Un seul compte est synchronisé. Vérifier le nombre d’opérations et le type de solde dans Réglages → État bancaire. Le solde bancaire est distinct du disponible budgétaire.
+5. Comparer les achats du mois, les encours, le débit global et la période reçue avec Ma Banque. Actualiser une seconde fois pour contrôler les doublons. Ne pas ajouter le détail carte sans vérifier les lignes déjà reçues. Les débits globaux suspects restent à contrôler. Si un débit global est la seule ligne disponible, le classer comme Compte. Quand le détail est complet, utiliser Débit global carte et vérifier la concordance des totaux.
+6. Si l’autorisation expire, revenir à la connexion avec le même compte. Pour arrêter, utiliser Déconnecter la banque et contrôler la révocation côté banque. Pour tout diagnostic, indiquer uniquement l’étape, le message non sensible et les compteurs. Ne jamais partager de lien de retour, de jeton ou de capture des opérations.
+
+[Configuration du relais](relay/production/README.md). L’activation chez Enable Banking et l’autorisation dans CAP sont deux démarches distinctes. Les droits d’accès effectifs et la couverture de carte restent à confirmer par le propriétaire.
+
+---
+
+# Archive • Sandbox 0.2 uniquement
 
 ## Essai actuel sur Android
 
