@@ -1,0 +1,31 @@
+name: CAP Android
+on:
+  workflow_dispatch:
+  push:
+    paths: ['src/**', '*.gradle', 'Checks.java', 'check.sh', '.github/workflows/android.yml']
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+      - run: bash check.sh
+      - run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0'
+      - run: gradle assembleDebug
+      - run: '"$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose build/outputs/apk/debug/CAP-debug.apk'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CAP-test
+          path: build/outputs/apk/debug/CAP-debug.apk
+          if-no-files-found: error
