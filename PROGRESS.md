@@ -1,24 +1,18 @@
-# CAP • 0.1.0 • 13 décembre 2026
+# CAP • 0.2.0 • 13 décembre 2026
 
-**Phase 1 partielle. Version de test exclusivement.** Reprendre depuis main. Lire README.md pour les conventions et consulter uniquement les sections utiles de SPECIFICATIONS.md.
+Branche refonte. Version de test, données fictives uniquement. Main reste en 0.1. Reprendre par ENABLE_BANKING.md.
 
 ## Réalisé
-
-- Java natif, cinq onglets en français, thème sombre, symbole vectoriel, masquage, mode hors ligne. Carnet CAP1 chiffré et sauvegarde portable avec contrôle de relecture.
-- Saisie, modification, suppression, recherche mensuelle, CSV, ODS et XLSX simples avec aperçu, lots annulables, détection de similitudes, classement par mots et règles apprises.
-- Débit différé à rapprochement manuel, budget et trésorerie séparés. Prévisions mensuelles, enveloppes, écarts, objectifs, versements, seuils et simulation simple.
-- Gradle et workflow Actions. Exécution distante non confirmée. Signature de production en attente des secrets du propriétaire.
+- Relais Vercel HTTPS en ligne, accès par jeton privé, signature RSA serveur, flux AIS, sélection d’un compte EUR, synchronisation paginée, révocation, stockage local chiffré. Actualisation manuelle, à l’ouverture après six heures et tâche quotidienne selon Android.
+- Trois onglets, thèmes, icône adaptative, diagramme, jauges, lagon et bateau animés. Prévisions, ventilation, règles, remboursements, objectifs et simulation. Conservation du coffre et des imports.
 
 ## Vérifié
+- 45 contrôles JVM dont imports ODS et XLSX fictifs, ventilation, doublons, charges, disponible, sauvegarde et restauration mémoire. Tests Node du relais avec API simulée.
+- Vercel a obtenu HTTP 200 sur /application en SANDBOX, /aspsps et /auth Mock ASPSP. Le déploiement de contrôle a ensuite échoué faute de dossier public. Redéploiement standard réussi, READY. Retour public 200, API sans jeton 401. Aucun secret journalisé par le code de test.
+- Compilation locale debug et release, lint release exclu localement car absent du cache hors ligne. APK de test signé v3 installé et lancé sur émulateur Android 11. Vérification visuelle des trois écrans avec et sans données fictives sur variante de recette. APK livré vide, accueil vérifié. SHA-256 39905edafe0c52a79785a04975b619bd26d6c6536cde2e1334405f06decb10a9.
 
-- 33 contrôles JVM via bash check.sh et 3 supplémentaires via python formats.py puis bash check.sh build/card.xlsx build/account.ods. Douze mois fictifs, formats simplifiés, mauvais mot de passe, contenu modifié, restauration en mémoire. Deux achats à 80,25 € et débit global de 160,50 € comptés une fois dans chaque vue.
-- Compilation debug et release locale. Lint release exclu localement car lint-gradle 31.13.0 absent du cache hors ligne. Contrôle ZIP et apksigner v3 sur CAP-0.1.0-test.apk, sans permission réseau. SHA-256 4f95aa72defc3d795afb316618092922eaf445de2132709fabdb979fe6d032f5. Clé de test temporaire.
-- Pas de recette Samsung. Keystore, sélecteur de fichiers, rotation, reprise après interruption, accessibilité et sauvegarde sur appareil non validés.
-
-## Suite prioritaire
-
-1. Tester sur Android et valider restauration interappareils, concurrence lors de recréation, authentification, intégrité, migration et signature durable. Éviter la désinstallation avec données non exportées.
-2. Tester les variantes Crédit Agricole anonymisées hors Git. Ajouter correspondance de colonnes, validation de devise et de signe, identifiants, rapprochement par carte et cycle, gestion des encours partiels. Actuellement un débit global mal typé peut fausser le bilan. Pas de calcul fiable du disponible futur.
-3. Compléter les tests obligatoires §24, notamment les chevauchements, ventilations, périodes et échéances. Ajouter les autres formats, partage Android, récurrences avancées, dépenses partagées et exports.
-4. Terminer phases 2 à 5. Prévisions quotidiennes, statistiques, coach avancé, détail Polynésie, notifications, modes clair et sombre, ergonomie et audits. Étude des agrégateurs encore partielle.
-- Recette complémentaire du 13 décembre 2026. APK signé de test installé avec succès sur émulateur Android 11 x86_64. Activité cap.finance.Main confirmée au premier plan par dumpsys après 30 secondes. Capture vide, rendu visuel et interactions non vérifiés.
+## Suite impérative
+1. Finaliser sur téléphone l’autorisation simulée. Tester retour du navigateur, session, soldes, pagination, réimport, expiration, révocation et reprise hors ligne. Aucun essai sur compte réel effectué.
+2. Fiabiliser cartes et rapprochements. Un compte à la fois. Absence de référence, montants modifiés, changement de référence, coexistence entre imports et API ou débit global mal reconnu nécessitent contrôle. Pas de rapprochement certain par cycle. Les prévisions peuvent être incomplètes.
+3. Valider persistance, concurrence avec tâche quotidienne, migration, restauration interappareils, protection biométrique, signature durable, sécurité du relais et confidentialité des journaux hébergeur avant production. Aucun test Samsung ni exécution Actions confirmés.
+4. Compléter recommandations, historique hors vacances, images personnalisées, faisabilité et calcul par échéance. Contrôler le thème sombre et l’accessibilité.
