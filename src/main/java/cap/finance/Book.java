@@ -50,6 +50,21 @@ final class Book {
  static long monthly(Row r,LocalDate now,long saved){
   return ceil(r.amount-saved,Math.max(1,java.time.temporal.ChronoUnit.MONTHS.between(YearMonth.from(now),YearMonth.from(r.date))+1));
  }
+ static String split(Row r,String one,long amount,String two){
+  if(!r.budget()||r.amount>=0||one.isEmpty()||two.isEmpty()||one.contains("|")||two.contains("|")||one.equals(two)||amount<=0||amount>=-r.amount)throw new IllegalArgumentException();
+  String result=one+"|"+amount+"|"+two;
+  if(result.length()>128)throw new IllegalArgumentException();
+  return result;
+ }
+ static Map<String,Long> allocation(Row r){
+  Map<String,Long> m=new LinkedHashMap<>();
+  String[] fields=r.cat.split("[|]",-1);
+  if(fields.length==3&&fields[1].matches("[0-9]{1,12}")&&r.amount<0){
+   long n=Long.parseLong(fields[1]);
+   if(n>0&&n< -r.amount){m.put(fields[0],n);m.merge(fields[2],-r.amount-n,Long::sum);return m;}
+  }
+  m.put(r.cat.replaceFirst("^Remboursement *",""),-r.amount);return m;
+ }
  static class Totals{
   long income,out,pending,cash,fixed,saved;
   Map<String,Long> by=new TreeMap<>();
@@ -66,7 +81,7 @@ final class Book {
     if(r.amount>0&&!r.cat.startsWith("Remboursement"))t.income+=r.amount;
     else {
      t.out-=r.amount;
-     t.by.merge(r.cat.replaceFirst("^Remboursement *",""),-r.amount,Long::sum);
+     allocation(r).forEach((cat,value)->t.by.merge(cat,value,Long::sum));
     }
    }
   }
