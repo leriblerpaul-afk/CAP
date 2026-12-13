@@ -74,6 +74,11 @@ class Checks {
   Row twin=new Row(0,d,"Grand Frais",-8000,"Courses");twin.key="eb:2";Plan.merge(p,twin);ok(twin.kind==13);
   ok(p.category("Wero concert").equals("Loisirs"));ok(p.category("Wero loyer").equals("Loyer"));
   Row mixed=new Row(0,d,"Wero",-20000,"");mixed.cat=split(mixed,"Courses",13000,"Cadeaux");ok(allocation(mixed).get("Cadeaux")==7000);reject(()->split(mixed,"Courses",20001,"Cadeaux"));
+  ok(ScheduleGuard.ensure(()->true,()->{throw new AssertionError("Double programmation");}));
+  ok(ScheduleGuard.ensure(()->false,()->true));
+  ok(!ScheduleGuard.ensure(()->false,()->false));
+  ok(!ScheduleGuard.ensure(()->false,()->{throw new SecurityException("ACCESS_NETWORK_STATE");}));
+  ok(!ScheduleGuard.ensure(()->{throw new IllegalStateException();},()->true));
   System.out.println(count+" contrôles réussis");
  }
 }
