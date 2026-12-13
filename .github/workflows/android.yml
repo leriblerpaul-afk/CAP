@@ -29,3 +29,24 @@ jobs:
           name: CAP-test
           path: build/outputs/apk/debug/CAP-debug.apk
           if-no-files-found: error
+      - name: Vérifier la variante de production
+        run: gradle assembleRelease
+      - name: Signature stable sur lancement manuel depuis main
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        env:
+          STORE: ${{ secrets.CAP_STORE_BASE64 }}
+          PASS: ${{ secrets.CAP_STORE_PASSWORD }}
+        run: |
+          set -eu
+          [ -n "$STORE" ] || exit 0
+          umask 077
+          trap 'rm -f "$RUNNER_TEMP/cap.p12"' EXIT
+          printf '%s' "$STORE" | base64 --decode > "$RUNNER_TEMP/cap.p12"
+          signer="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          "$signer" sign --ks "$RUNNER_TEMP/cap.p12" --ks-pass env:PASS --out CAP.apk build/outputs/apk/release/CAP-release-unsigned.apk
+          "$signer" verify --verbose CAP.apk
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && hashFiles('CAP.apk') != ''
+        with:
+          name: CAP-signe
+          path: CAP.apk
