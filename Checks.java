@@ -127,6 +127,34 @@ class Checks {
   ok(new Plan(permanent,future).pendingMonth==0&&booked.date.equals(fd)&&new Plan(permanent,future).available==105300);
   Plan.cancel(permanent,auth.key);ok(permanent.rows.contains(booked));
   ok(new Plan(Book.decode(permanent.encode()),future.plusMonths(9)).available==111500);
+  Book dual=new Book();
+  Row current=new Row(0,d,"Salaire",210000,"Revenus");current.key="eb:main:ref";Plan.merge(dual,current);
+  ok(Plan.accepts(dual,"main","")&&Plan.accepts(dual,"main","card"));
+  ok(!Plan.accepts(dual,"card","card")&&!Plan.accepts(dual,"unrelated",""));
+  Row buy=new Row(Plan.bankKind(true,"HOLD",-3200,"Super U"),d,"Super U",-3200,"Courses");
+  buy.key="eb:card:ref";Plan.merge(dual,buy);
+  ok(!Plan.accepts(dual,"main","")&&Plan.accepts(dual,"main","card"));
+  ok(dual.totals(m).pending==3200&&dual.totals(m).out==3200);
+  Row finalBuy=new Row(Plan.bankKind(true,"BOOK",-3200,"Super U"),d.plusDays(2),"Super U",-3200,"Courses");
+  finalBuy.key=buy.key;Plan.merge(dual,finalBuy);Plan.merge(dual,finalBuy);
+  ok(finalBuy.kind==2&&finalBuy.date.equals(d)&&dual.totals(m).pending==0&&dual.totals(m).out==3200);
+  ok(dual.totals(m).cash==210000);
+  Row mirror=new Row(0,d,"PAIEMENT CB SUPER U",-3200,"Courses");mirror.key="eb:main:other";Plan.merge(dual,mirror);
+  ok(mirror.kind==13&&dual.totals(m).out==3200);
+  ok(Plan.bankKind(true,"BOOK",3200,"Crédit carte")==13);
+  ok(Plan.bankKind(false,"BOOK",-3200,"RELEVE DES ACHATS CARTE 12/26")==13);
+  ok(Plan.bankKind(false,"BOOK",-3200,"Prélèvement carte")==13);
+  ok(Plan.bankKind(false,"BOOK",-3200,"Carte Super U")==0);
+  Row settlement=new Row(3,d,"Débit global",-3200,"");settlement.key="eb:main:global";Plan.merge(dual,settlement);
+  settlement.kind=3;
+  ok(dual.totals(m).out==3200&&dual.totals(m).cash==206800);
+  ok(Plan.accepts(Book.decode(dual.encode()),"main","card"));
+  Book legacy=new Book();
+  Row oldBuy=new Row(0,d,"Super U",-1000,"Courses");oldBuy.key="eb:card:old";legacy.rows.add(oldBuy);
+  Row oldPay=new Row(0,d,"Prélèvement carte",-1000,"Autres");oldPay.key="eb:main:old";legacy.rows.add(oldPay);
+  Plan.pairHistory(legacy,"main","card");
+  ok(oldBuy.kind==2&&oldPay.kind==13&&legacy.totals(m).out==1000);
+  ok(legacy.totals(m).cash==0&&oldBuy.cat.equals("Courses"));
   System.out.println(count+" contrôles réussis");
  }
 }
