@@ -72,7 +72,28 @@ final class Bank {
  void runSync(Book b)throws Exception{
   if(!ready())return;
   Book next=Book.decode(b.encode());
-  String cursor="",uid=config.getString("uid"),identity=config.getString("identity");
+  String account=config.getString("identity"),cardId=config.optString("cardIdentity","");
+  if(!Plan.accepts(next,account,cardId))throw new Failure("Sélectionnez aussi le compte déjà rattaché à ce carnet.");
+  if(!cardId.isEmpty()&&!config.optBoolean("paired"))Plan.pairHistory(next,account,cardId);
+  Source main=read(next,false,account);
+  Source card=cardId.isEmpty()?null:read(next,true,cardId);
+  int count=main.count+(card==null?0:card.count);
+  int waiting=main.waiting+(card==null?0:card.waiting);
+  next.rows.removeIf(x->x.key.equals("bank-balance"));
+  if(main.best!=null)next.rows.add(main.best);
+  String report="Compte courant • "+main.report+(card==null?"":"\nCarte • "+card.report);
+  synchronized(Bank.class){
+   Classifier.fill(next);verify();vault.save(next);b.rows=next.rows;
+   config.put("paired",!cardId.isEmpty());config.remove("cardBalance");
+   if(card!=null&&card.best!=null)config.put("cardBalance",card.best.amount);
+   config.put("cardCount",card==null?0:card.count).put("last",System.currentTimeMillis()).put("waiting",waiting)
+    .put("count",count).put("balance",main.best!=null).put("report",report);save();
+  }
+ }
+ static class Source {int count,waiting;Row best;String report;}
+ Source read(Book next,boolean card,String identity)throws Exception{
+  String cursor="",uid=config.getString(card?"cardUid":"uid");
+  int index=config.getInt(card?"cardIndex":"index");
   int count=0,pages=0,waiting=0,global=0,dates=0;
   Set<String> seenPending=new HashSet<>();
   boolean balance=false;
@@ -80,17 +101,16 @@ final class Bank {
   Row best=null;
   Map<String,Integer> occurrences=new HashMap<>();
   LocalDate first=null,last=null;
-  for(Row x:b.rows)if(x.key.startsWith("eb:")&&!x.key.startsWith("eb:"+identity+":"))
-   throw new Failure("Ce carnet est rattaché à un autre compte. Reconnectez le compte initial.");
   do{
    if(++pages>24)throw new IOException();
-   JSONObject page=call("sync",new JSONObject().put("session",config.getString("session")).put("uid",uid).put("index",config.getInt("index")).put("cursor",cursor));
+   JSONObject page=call("sync",new JSONObject().put("session",config.getString("session")).put("uid",uid).put("index",index).put("cursor",cursor));
    if(!uid.equals(page.getString("uid")))throw new IOException();
    JSONArray balances=page.getJSONArray("balances");
    for(int i=0;i<balances.length();i++){
     JSONObject v=balances.getJSONObject(i),a=v.getJSONObject("balance_amount");
     String type=v.getString("balance_type");
     int priority=Arrays.asList("CLAV","ITAV","CLBD","ITBD").indexOf(type)+1;
+    if(card&&priority<3)continue;
     if(!"EUR".equals(a.getString("currency"))||priority<=rank)continue;
     rank=priority;
     LocalDate when=v.isNull("reference_date")?LocalDate.now():LocalDate.parse(v.getString("reference_date"));
@@ -128,8 +148,8 @@ final class Bank {
     String bookDate=v.isNull("booking_date")?"":v.getString("booking_date");
     String date=v.isNull("transaction_date")?bookDate:v.getString("transaction_date");
     if(!date.equals(bookDate)&&!bookDate.isEmpty())dates++;
-    boolean aggregate=norm(name).matches(".*(debit differe|releve (de )?(carte|cb)|total (carte|cb)|debit (mensuel )?(carte|cb)|facture carte).*");
-    int kind=aggregate?13:Plan.waiting(status)?1:status.equals("BOOK")?0:13;
+    boolean aggregate=Plan.aggregate(name);
+    int kind=Plan.bankKind(card,status,value,name);
     if(aggregate)global++;if(kind==1&&value<0)waiting++;
     if(date.isEmpty())kind=13;
     else{
@@ -150,13 +170,10 @@ final class Bank {
   }while(!cursor.isEmpty());
   // Merely disappearing from a full response does not prove settlement.
   for(Row x:next.rows)if(x.kind==1&&x.key.startsWith("eb:"+identity+":")&&!seenPending.contains(x.key))x.kind=13;
-  if(best!=null){next.rows.removeIf(x->x.key.equals("bank-balance"));next.rows.add(best);}
   String report=count+" opération(s) reçue(s)"+(first==null?"":" du "+first+" au "+last)+" sur 90 jours demandés.\n"+
     waiting+" en attente • "+global+" débits globaux possibles • "+dates+" dates d’achat et de débit distinctes.\n"+
     (balance?best.name+" reçu.":"Aucun solde EUR reconnu.")+"\nLe détail de la carte différée peut manquer. Comparez avec Ma Banque.";
-  synchronized(Bank.class){
-   Classifier.fill(next);verify();vault.save(next);b.rows=next.rows;
-   config.put("last",System.currentTimeMillis()).put("waiting",waiting).put("count",count).put("balance",balance).put("report",report);save();
-  }
+  Source result=new Source();result.count=count;result.waiting=waiting;result.best=best;result.report=report;
+  return result;
  }
 }
