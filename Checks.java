@@ -102,6 +102,31 @@ class Checks {
   Row unseen=new Row(0,dayTest,"CB 123",-10,Classifier.UNKNOWN);unseen.key="eb:fiction";Plan.merge(local,unseen);
   Row enriched=new Row(0,dayTest,"CB 123",-10,"Shopping");enriched.key=unseen.key;Plan.merge(local,enriched);
   ok(unseen.cat.equals("Shopping"));unseen.cat="Sport";Plan.merge(local,enriched);ok(unseen.cat.equals("Sport"));
+  Book permanent=new Book();
+  permanent.rows.add(new Row(5,d,"Salaire net",210000,""));
+  permanent.rows.add(new Row(6,d,"Loyer",64000,""));
+  permanent.rows.add(new Row(6,d,"Électricité",4500,""));
+  permanent.rows.add(new Row(12,d,"Épargne",30000,""));
+  YearMonth future=m.plusMonths(15);
+  ok(new Plan(permanent,m.minusMonths(1)).available==0);
+  ok(new Plan(permanent,future).available==111500);
+  LocalDate fd=future.atDay(2);
+  permanent.rows.add(new Row(0,fd,"VIR SALAIRE",208000,"Revenus"));
+  permanent.rows.add(new Row(0,fd,"Wero Loyer",-64000,"Loyer"));
+  permanent.rows.add(new Row(0,fd,"PRLV SEPA EDF",-4500,"Logement"));
+  Plan real=new Plan(permanent,future);
+  ok(real.available==109500&&real.expected==0&&real.remaining==0);
+  ok(new Plan(permanent,future.plusMonths(1)).available==111500);
+  ok(Plan.waiting("PDNG")&&Plan.waiting("HOLD")&&!Plan.waiting("BOOK")&&!Plan.waiting("SCHD"));
+  Row auth=new Row(1,fd,"CB test",-4200,"Courses");auth.key="eb:hold";Plan.merge(permanent,auth);
+  permanent.rows.add(new Row(1,fd,"Crédit en attente",1000,"Revenus"));
+  ok(new Plan(permanent,future).available==105300&&new Plan(permanent,future).pendingMonth==4200);
+  Plan.cancel(permanent,auth.key);ok(new Plan(permanent,future).available==109500);
+  Plan.merge(permanent,auth);
+  Row booked=new Row(0,fd.plusDays(2),"CB test",-4200,"Courses");booked.key=auth.key;Plan.merge(permanent,booked);
+  ok(new Plan(permanent,future).pendingMonth==0&&booked.date.equals(fd)&&new Plan(permanent,future).available==105300);
+  Plan.cancel(permanent,auth.key);ok(permanent.rows.contains(booked));
+  ok(new Plan(Book.decode(permanent.encode()),future.plusMonths(9)).available==111500);
   System.out.println(count+" contrôles réussis");
  }
 }
