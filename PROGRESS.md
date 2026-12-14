@@ -1,3 +1,12 @@
+# CAP Duo • 1.0.0 • 14 décembre 2026
+
+- Interface réécrite en Kotlin + Jetpack Compose (Material 3). Main.java, Art.java et Palette.java remplacés. Moteur Java inchangé : carnet chiffré, banque, classement, imports, sauvegarde. Même identifiant fr.cap.finance.duo, versionCode 10, format du carnet identique.
+- Trois onglets Accueil, Opérations, Budget. Accueil : solde daté, recettes et dépenses du mois, reste des enveloppes et budget par jour, carte et débits en attente, objectif. Opérations : sélecteur de mois, anneau par groupe de catégories avec détail, évolution sur 6 mois, filtres, recherche, liste par jour, feuille d'action par opération. Budget : épargne possible, mois type, épargne visée, objectifs avec paliers et simulateur.
+- Catégories sur deux niveaux : 14 groupes de dépenses (une cinquantaine de sous-catégories) et un groupe de recettes. Les noms stockés restent ceux de 0.7.0. Création de catégorie avec choix du groupe.
+- Charte CAP (bleu nuit, lagon, turquoise, sable), thème auto/clair/sombre, compteurs, jauges, anneaux et transitions animés, retour haptique, respect de la suppression des animations.
+- Relais : retour bancaire avec un bouton par application (CAP Duo par défaut), corrige l'échec du contrôle de state quand le retour ouvrait CAP Privé.
+- Vérifié : compilation GitHub Actions, contrôles JVM (check.sh), tests Node des relais, captures sur émulateur Android 14 avec le carnet fictif (debug, extra demo). À vérifier : mise à jour par-dessus 0.7.0 sur le Samsung avec le vrai carnet, connexion bancaire réelle après redéploiement du relais.
+
 # CAP Duo • 0.7.0 • 14 décembre 2026
 
 - Bilan complet avec légende interactive, recettes et crédits exclus motivés. Recherche, création, choix récents et catégories enrichies. Budget type indépendant.

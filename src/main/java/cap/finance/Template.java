@@ -4,7 +4,7 @@ import java.util.*;
 import static cap.finance.Book.*;
 
 /** Date-free monthly model. Dates on legacy rows are only used to resolve old versions. */
-final class Template {
+public final class Template {
  static final LocalDate UNDATED=LocalDate.of(2000,1,1);
  long income,fixed,variable,target;
  final Map<String,Row> caps=new LinkedHashMap<>();

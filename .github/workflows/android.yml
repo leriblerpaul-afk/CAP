@@ -2,7 +2,7 @@ name: CAP Android
 on:
   workflow_dispatch:
   push:
-    paths: ['relay/**', 'src/**', '*.gradle', 'Checks.java', 'check.sh', '.github/workflows/android.yml']
+    paths: ['relay/**', 'src/**', '*.gradle', 'gradle.properties', 'Checks.java', 'check.sh', '.github/workflows/android.yml']
 permissions:
   contents: read
 jobs:
@@ -23,7 +23,8 @@ jobs:
       - run: bash check.sh
       - run: node relay/test.mjs
       - run: node relay/production/test.mjs
-      - run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0'
+      - run: node relay/production/retour.test.mjs
+      - run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36' 'build-tools;35.0.0'
       - run: gradle assembleDebug
       - run: '"$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose build/outputs/apk/debug/CAP-debug.apk'
       - uses: actions/upload-artifact@v4
@@ -33,22 +34,24 @@ jobs:
           if-no-files-found: error
       - name: Vérifier la variante de production
         run: gradle assembleRelease
-      - name: Signature stable sur lancement manuel depuis main
-        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+      - name: Signature CAP Duo sur lancement manuel (main ou refonte)
+        if: github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/refonte')
         env:
           STORE: ${{ secrets.CAP_STORE_BASE64 }}
           PASS: ${{ secrets.CAP_STORE_PASSWORD }}
         run: |
           set -eu
-          [ -n "$STORE" ] || exit 0
+          [ -n "$STORE" ] && [ -n "$PASS" ] || { echo "Secrets CAP_STORE_BASE64 et CAP_STORE_PASSWORD absents : Settings, Secrets and variables, Actions."; exit 1; }
           umask 077
           trap 'rm -f "$RUNNER_TEMP/cap.p12"' EXIT
           printf '%s' "$STORE" | base64 --decode > "$RUNNER_TEMP/cap.p12"
           signer="$ANDROID_HOME/build-tools/35.0.0/apksigner"
           "$signer" sign --ks "$RUNNER_TEMP/cap.p12" --ks-pass env:PASS --out CAP.apk build/outputs/apk/release/CAP-release-unsigned.apk
           "$signer" verify --verbose CAP.apk
+          # Refuser tout APK qui ne porte pas le certificat CAP Duo (mise à jour impossible sinon).
+          "$signer" verify --print-certs CAP.apk | tr -d ':' | tr 'A-F' 'a-f' | grep -q 'cafee72723470b135300f382e5def6bd4d1e4235606b8ed4159f2f7230770fcc' || { echo "Certificat différent de CAP Duo"; rm -f CAP.apk; exit 1; }
       - uses: actions/upload-artifact@v4
         if: github.event_name == 'workflow_dispatch' && hashFiles('CAP.apk') != ''
         with:
-          name: CAP-signe
+          name: CAP-Duo-signe
           path: CAP.apk

@@ -1,7 +1,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
  android:id="@+id/tile" android:layout_width="match_parent" android:layout_height="match_parent"
  android:orientation="vertical" android:gravity="center_vertical" android:background="@drawable/envelope_bg" android:padding="14dp">
- <TextView android:id="@+id/heading" android:text="CAP   •   Mes enveloppes" android:textColor="#E1DDFF" android:textSize="14sp" android:textStyle="bold" android:layout_width="match_parent" android:layout_height="wrap_content"/>
+ <TextView android:id="@+id/heading" android:text="CAP   •   Mes enveloppes" android:textColor="#D3F5EC" android:textSize="14sp" android:textStyle="bold" android:layout_width="match_parent" android:layout_height="wrap_content"/>
  <TextView android:id="@+id/remaining" android:text="Ouvrir CAP" android:textSize="23sp" android:textStyle="bold" android:textColor="#FFFFFF" android:layout_width="match_parent" android:layout_height="wrap_content"/>
- <TextView android:id="@+id/detail" android:textColor="#FFE1AE" android:textSize="13sp" android:layout_width="match_parent" android:layout_height="wrap_content"/>
+ <TextView android:id="@+id/detail" android:textColor="#E9C686" android:textSize="13sp" android:layout_width="match_parent" android:layout_height="wrap_content"/>
 </LinearLayout>

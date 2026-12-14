@@ -6,7 +6,7 @@ import java.text.Normalizer;
 import java.time.*;
 import java.util.*;
 
-final class Book {
+public final class Book {
  static final String[] types={"Compte","Encours carte","Achat carte réglé","Débit global carte","Virement interne","Revenu prévu","Charge prévue","Enveloppe","Projet","Règle","Solde constaté","Épargne versée","Épargne prévue","À contrôler","Déjà épargné","Échéance"};
  static long cents(String s){
   s=s.replaceAll("[ €\\u00a0\\u202f]","").replace(',','.');
@@ -16,7 +16,7 @@ final class Book {
  static String money(long n){return BigDecimal.valueOf(n,2).toPlainString().replace('.',',')+" €";}
  static String norm(String s){return Normalizer.normalize(s.toLowerCase(Locale.ROOT),Normalizer.Form.NFD)
   .replaceAll("\\p{M}","").replaceAll("[^a-z0-9]+"," ").trim();}
- static class Row {
+ public static class Row {
   int kind;
   LocalDate date;
   String name,cat,batch="",key="";
@@ -95,7 +95,7 @@ final class Book {
   }
   return rows;
  }
- static class Breakdown {
+ public static class Breakdown {
   final long[] sums=new long[SOURCES.length];
   final int[] count=new int[SOURCES.length],excluded=new int[OMITTED.length];
   long total;
@@ -123,7 +123,7 @@ final class Book {
   if(expense(r))return "Remboursement déduit des dépenses";
   return "";
  }
- static final class Credits {
+ public static final class Credits {
   int excluded,review;
   YearMonth latest;
   final Map<String,Long> by=new TreeMap<>();
@@ -142,7 +142,7 @@ final class Book {
   items.sort((a,b)->Long.compare(by.get(b),by.get(a)));
   return items;
  }
- static class Totals{
+ public static class Totals{
   long income,out,pending,cash,fixed,saved;
   Map<String,Long> by=new TreeMap<>();
   long net(){return income-out-saved;}
