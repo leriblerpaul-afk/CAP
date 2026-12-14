@@ -57,3 +57,6 @@ Maintenir SPECIFICATIONS.md et PROGRESS.md, modules cohérents, composants réut
 
 ## 14. Résultat attendu
 Ouvrir CAP, actualiser les dépenses automatiquement, comprendre immédiatement le disponible, explorer éventuellement les catégories, voir la capacité d’épargne pour le voyage. Aucune administration quotidienne. Simplicité, automatisation, fiabilité et excellence visuelle.
+
+## Révision du 14 décembre 2026
+Éviter toute actualisation involontaire pendant la consultation et conserver la position au retour dans la liste. Privilégier un bouton explicite sur l’accueil pour éviter la confusion avec le glissement. Revoir les trois écrans, les couleurs, les boutons et les animations. Classer automatiquement les opérations anciennes non attribuées et les nouvelles, conserver les corrections, distinguer la catégorie du contrôle comptable et apprendre localement sur demande.
