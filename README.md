@@ -1,6 +1,6 @@
 # CAP • Chaque euro a une destination
 
-Version Android 0.6.0 **CAP Privé** sur refonte. Main conserve la 0.1. La version 0.2 reste dans un paquet Android indépendant, pour les essais uniquement. [Connexion Enable Banking](ENABLE_BANKING.md) · [Avancement et limites](PROGRESS.md) · [Besoins](SPECIFICATIONS.md).
+Version Android 0.7.0 **CAP Duo** sur refonte. Main conserve la 0.1. La version 0.2 reste dans un paquet Android indépendant, pour les essais uniquement. [Connexion Enable Banking](ENABLE_BANKING.md) · [Avancement et limites](PROGRESS.md) · [Besoins](SPECIFICATIONS.md).
 
 Cette version utilise la production. Vérifier les chiffres dans Ma Banque, notamment la carte à débit différé, avant de prendre une décision. Ne pas restaurer une sauvegarde de démonstration dans le carnet réel.
 
@@ -65,3 +65,13 @@ Dans Bilan, toucher « D’où vient ce total ? ». Les dépenses nettes incluen
 Toucher le bouton de catégorie sous un commerce pour changer son classement. Toucher le nom pour traiter un transfert, un doublon possible ou un débit global. Exclure le débit global uniquement lorsque les achats correspondants sont déjà détaillés. Le contrôle automatique ne garantit pas la détection de tous les doublons.
 
 Dans Accueil, la simulation après carte part du solde affiché. Indiquer uniquement la somme encore à prélever et non déduite du solde. Ce scénario n’enregistre aucune opération.
+
+## CAP Duo 0.7.0
+
+CAP Duo utilise le paquet fr.cap.finance.duo et une nouvelle signature Android. L’ancienne clé temporaire a disparu lors du nettoyage de l’espace de travail. Ne pas désinstaller CAP Privé. Dans l’ancienne application, choisir Réglages puis Sauvegarder et attendre la confirmation de relecture. Dans CAP Duo, restaurer le fichier .cap avec son mot de passe avant de reconnecter la banque. Vérifier les montants, puis autoriser le compte et la carte depuis Duo. La sauvegarde ne contient ni le jeton du relais ni la session. Si Android demande avec quelle application ouvrir le retour bancaire, sélectionner CAP Duo.
+
+Le certificat de CAP Duo a pour empreinte SHA-256 cafee72723470b135300f382e5def6bd4d1e4235606b8ed4159f2f7230770fcc. Conserver le PKCS12 chiffré et son mot de passe séparément, hors Git. Ne pas les utiliser pour se connecter à la banque.
+
+Dans Bilan, la barre Recettes ouvre le détail des revenus. Le bouton Crédits hors recettes liste les crédits en attente, remboursements, virements internes et lignes à contrôler. Une référence manquante peut empêcher la validation automatique. Confirmer uniquement un crédit encaissé, absent des revenus déjà comptés. Un revenu fictif du budget ne crée jamais de recette.
+
+La légende du graphique affiche toutes les catégories, triées par montant. Les pourcentages utilisent la somme des catégories positives. Les catégories entièrement remboursées ou négatives restent visibles hors anneau. Toucher une catégorie pour voir son détail. Rechercher un nom dans le sélecteur pour le créer et l’utiliser.
