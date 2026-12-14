@@ -236,7 +236,7 @@ fun Bars(values: List<Pair<String, Long>>, highlight: Int, modifier: Modifier = 
                 Box(Modifier.fillMaxWidth().height(100.dp), contentAlignment = Alignment.BottomCenter) {
                     Box(
                         Modifier.fillMaxWidth().fillMaxHeight(h).clip(RoundedCornerShape(8.dp))
-                            .background(if (i == highlight) primary else track)
+                            .background(if (i == highlight) primary else primary.copy(alpha = 0.28f))
                     )
                 }
                 Spacer(Modifier.height(6.dp))
