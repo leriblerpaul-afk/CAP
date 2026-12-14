@@ -111,7 +111,13 @@ final class Bank {
     if(info!=null)for(int j=0;j<info.length();j++)if(!info.isNull(j))label.append(info.getString(j)).append(' ');
     String name=label.toString().trim();
     JSONObject party=v.optJSONObject(value<0?"creditor":"debtor");
-    if(name.isEmpty()&&party!=null)name=party.optString("name","");
+    String hint="";
+    if(party!=null){
+     String merchant=party.optString("name","").trim();
+     if(name.isEmpty())name=merchant;
+     else if(!merchant.isEmpty()&&Classifier.UNKNOWN.equals(next.category(name,value))&&!Classifier.UNKNOWN.equals(next.category(merchant,value)))
+      hint=merchant;
+    }
     if(name.isEmpty())name="Opération sans libellé";
     if(name.length()>512)name=name.substring(0,512);
     String bookDate=v.isNull("booking_date")?"":v.getString("booking_date");
@@ -126,7 +132,8 @@ final class Bank {
      if(first==null||day.isBefore(first))first=day;
      if(last==null||day.isAfter(last))last=day;
     }
-    Row row=new Row(kind,date.isEmpty()?LocalDate.now():LocalDate.parse(date),name,value,next.category(name));
+    Row row=new Row(kind,date.isEmpty()?LocalDate.now():LocalDate.parse(date),name,value,next.category(name,value));
+    if(!hint.isEmpty())row.cat=next.category(hint,value);
     String ref=v.isNull("entry_reference")?"":v.getString("entry_reference");
     if(ref.isEmpty()){row.kind=13;ref="unknown:"+row.fingerprint()+":"+occurrences.merge(row.fingerprint(),1,Integer::sum);}
     row.key="eb:"+identity+":"+ref;
@@ -140,7 +147,7 @@ final class Bank {
     waiting+" en attente • "+global+" débits globaux possibles • "+dates+" dates d’achat et de débit distinctes.\n"+
     (balance?best.name+" reçu.":"Aucun solde EUR reconnu.")+"\nLe détail de la carte différée peut manquer. Comparez avec Ma Banque.";
   synchronized(Bank.class){
-   verify();vault.save(next);b.rows=next.rows;
+   Classifier.fill(next);verify();vault.save(next);b.rows=next.rows;
    config.put("last",System.currentTimeMillis()).put("count",count).put("balance",balance).put("report",report);save();
   }
  }
