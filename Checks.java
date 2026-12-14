@@ -181,6 +181,35 @@ class Checks {
   Template reload=new Template(Book.decode(scenario.encode()));
   ok(reload.variable==40000&&reload.target==60000&&reload.fixed==69001);
   ok(scenario.totals(m.plusMonths(1)).income==0&&scenario.totals(m.plusMonths(1)).out==0);
+  // AUDIT_TESTS
+  Book audit=new Book();
+  Row grocery=new Row(2,d,"Super U",-4600,"Courses");grocery.key="eb:card:purchase";
+  Row hold=new Row(1,d,"Cinéma",-1000,"Loisirs");hold.key="eb:card:hold";
+  Row fee=new Row(0,d,"Abonnement",-2600,"Abonnements");fee.key="eb:main:subscription";
+  Row reserve=new Row(1,d,"Facture",-700,"Logement");reserve.key="eb:main:pending";
+  Collections.addAll(audit.rows,grocery,hold,fee,reserve,
+   new Row(0,d,"Saisie",-1500,"Courses"),new Row(0,d,"Retour",300,"Remboursement Courses"),
+   new Row(0,d,"Salaire",210000,"Revenus"),new Row(3,d,"Relevé de carte",-4600,""),
+   new Row(4,d,"Livret",-1100,""),new Row(11,d,"Projet",2200,""),new Row(13,d,"Doublon ?",-1000,""),
+   new Row(1,d,"Crédit en attente",3500,""),new Row(10,d,"Solde",300000,""),
+   new Row(0,d.minusMonths(1),"Mois passé",-6000,""));
+  Breakdown detail=new Breakdown(audit,m,"card");
+  ok(Arrays.equals(detail.sums,new long[]{4600,1000,2600,700,1500,-300}));
+  ok(Arrays.equals(detail.excluded,new int[]{1,1,1,1,1}));
+  ok(detail.total==10100&&detail.total==audit.totals(m).out&&audit.totals(m).income==210000);
+  ok(audit.totals(m).by.values().stream().mapToLong(Long::longValue).sum()==detail.total);
+  ok(new Breakdown(audit,m.minusMonths(1),"card").total==6000);
+  ok(new Breakdown(audit,m.plusMonths(1),"card").total==0);
+  ok(Plan.pendingPair(hold,new Row(2,d.plusDays(2),"CB CINEMA",-1000,"")));
+  ok(!Plan.pendingPair(hold,new Row(2,d.plusDays(51),"CB CINEMA",-1000,"")));
+  ok(!Plan.pendingPair(hold,new Row(2,d.plusDays(2),"CB CINEMA",-1500,"")));
+  ok(suspects(audit,m).isEmpty());
+  Row echo=new Row(0,d,"CB Super U",-4600,"Courses");audit.rows.add(echo);
+  ok(suspects(audit,m).containsAll(Arrays.asList(echo,grocery)));
+  echo.kind=13;ok(suspects(audit,m).isEmpty());
+  Row statement=new Row(0,d,"RELEVE CARTE",-4600,"Autres");audit.rows.add(statement);
+  ok(suspects(audit,m).contains(statement));
+  statement.kind=3;ok(new Breakdown(audit,m,"card").total==10100);
   System.out.println(count+" contrôles réussis");
  }
 }
