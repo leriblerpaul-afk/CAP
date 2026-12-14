@@ -8,6 +8,9 @@ import java.util.*;
 
 final class Art extends View {
  static final int[] colors={0xff7863ef,0xff23b39f,0xffffa263,0xffea6895,0xff569aff,0xffce88fa,0xff95bd48};
+ static int shade(int index){
+  return index<colors.length?colors[index]:Color.HSVToColor(new float[]{(index*137.508f)%360,.59f,.86f});
+ }
  final Paint p=new Paint(3);
  int tint;
  float phase=1;
@@ -38,7 +41,7 @@ final class Art extends View {
    p.setColor(0x25778899);c.drawCircle(cx,cy,r,p);
    long total=0;for(long n:parts)total+=Math.max(n,0);
    float angle=-90;int i=0;
-   for(long n:parts)if(n>0){float sweep=360f*n/total*phase;p.setColor(colors[i++%colors.length]);c.drawArc(cx-r,cy-r,cx+r,cy+r,angle,Math.max(0,sweep-2),false,p);angle+=sweep;}
+   for(long n:parts)if(n>0){float sweep=360f*n/total*phase;p.setColor(shade(i++));c.drawArc(cx-r,cy-r,cx+r,cy+r,angle,sweep-Math.min(2,sweep*.09f),false,p);angle+=sweep;}
    return;
   }
   c.scale(w/360,h/155);Path clip=new Path();clip.addRoundRect(0,0,360,155,17,17,Path.Direction.CW);c.clipPath(clip);
