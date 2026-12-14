@@ -1,3 +1,11 @@
+# CAP Privé • 0.4.0 • 14 décembre 2026
+
+- Défilement sans déclencheur bancaire, position par onglet, mois et filtre, classement rapide par toucher. Refonte des trois écrans, palette indigo et abricot, icônes vectorielles, transitions, boutons et regroupements par date.
+- Classement local des opérations reçues, importées et non classées du carnet. Complément par nom de contrepartie quand fourni. Apprentissage volontaire par libellé normalisé et sens du flux. Contrôle comptable séparé pour éviter de valider des doublons ou débits globaux.
+- 63 contrôles JVM réussis et relais simulé OK. Android 11, données fictives en debug, trois vues contrôlées, captures de liste identiques à six secondes d’intervalle et après retour depuis Objectifs. APK release signé, certificat identique et installation 0.3.1 vers 0.4.0 réussie sans désinstallation sur émulateur sans compte. Lint release hors ligne indisponible.
+- À vérifier sur Samsung connecté, comportement en navigation, volume de libellés inconnus, références manquantes et carte différée. Pas de mesure sur compte réel. Sauvegarde durable de clé de signature à confirmer.
+- SHA-256 CAP-0.4.0.apk 423ca01407a3425426c55f1529b2f2e7c2b882632e222118618d281263e599ca
+
 # CAP Privé • 0.3.1 • 13 décembre 2026
 
 ## Correctif du 13 décembre 2026
