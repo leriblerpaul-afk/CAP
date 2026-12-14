@@ -66,3 +66,12 @@ Saisir une fois le salaire, le loyer et les charges. Reconduire le plan automati
 
 ## 0.5.0 • Compte courant et carte
 Permettre de choisir dans une même autorisation le compte courant et son encours carte en euros. Les synchroniser ensemble, distinguer les soldes et les sources et protéger le budget contre le double comptage du débit différé.
+
+## 0.6.0 • Révision prioritaire du 14 décembre 2026
+
+Cette demande remplace l’ancienne organisation. Conserver la palette et les fonctions fiables, privilégier les actions directes, les boutons contrastés, les émojis et les animations discrètes. Exactement trois onglets.
+
+- Accueil réunit le compte actuel, les opérations à venir connues, le suivi des enveloppes et les projets.
+- Bilan présente graphiquement les dépenses et recettes bancaires du mois, les catégories et l’historique.
+- Budget simule un mois type permanent, indépendant du calendrier et des écritures réelles. Les revenus, les charges et les enveloppes servent à estimer l’épargne possible et la marge de loisirs.
+- Le widget Android compare les dépenses du mois aux enveloppes théoriques. Il respecte le masquage des montants.
