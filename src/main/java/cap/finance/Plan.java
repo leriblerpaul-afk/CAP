@@ -48,6 +48,7 @@ final class Plan {
    if(x.kind==1&&r.kind!=1&&r.amount==x.amount){
     r.cat=x.cat;r.batch=x.batch;b.rows.set(i,r);
    }else if(x.amount!=r.amount)throw new IllegalArgumentException("Conflit de montant");
+   else if((x.budget()||x.kind==13)&&Classifier.UNKNOWN.equals(x.cat)&&!r.cat.isEmpty())x.cat=r.cat;
    return;
   }
   for(Row x:b.rows)if(x.kind<5&&(x.fingerprint().equals(r.fingerprint())||
