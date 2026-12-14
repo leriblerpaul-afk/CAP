@@ -79,6 +79,26 @@ class Checks {
   ok(!ScheduleGuard.ensure(()->false,()->false));
   ok(!ScheduleGuard.ensure(()->false,()->{throw new SecurityException("ACCESS_NETWORK_STATE");}));
   ok(!ScheduleGuard.ensure(()->{throw new IllegalStateException();},()->true));
+  Book local=new Book();
+  ok(local.category("PAIEMENT CARTE 12/05 E.LECLERC DOLE",-250).equals("Courses"));
+  ok(local.category("INTERMARCHE DAC",-1).equals("Carburant"));
+  ok(local.category("CB MC DONALD’S",-1).equals("Restaurants"));
+  ok(local.category("PRLV SEPA EDF",-1).equals("Logement"));
+  ok(local.category("VIR inconnu",1).equals("À vérifier"));
+  ok(local.category("AVOIR SUPER U",1).equals("Remboursement Courses"));
+  ok(local.category("SUPER U",1).equals("À vérifier"));
+  LocalDate dayTest=LocalDate.of(2026,1,1);
+  Row sample=new Row(0,dayTest,"CB 12/05 Lagon Bleu 444",-125,"Sport");
+  local.rows.add(sample);
+  local.rows.add(new Row(0,dayTest,"PAIEMENT CARTE Lagon Bleu 12/11",-425,"À vérifier"));
+  local.rows.add(new Row(13,dayTest,"PRLV NETFLIX",-800,"À vérifier"));
+  local.rows.add(new Row(0,dayTest,"LIDL",-200,"Cadeaux"));
+  Classifier.learn(local,sample);
+  local=Book.decode(local.encode());
+  ok(Classifier.fill(local)==2&&Classifier.fill(local)==0);
+  ok(local.rows.get(1).cat.equals("Sport")&&local.rows.get(2).kind==13);
+  ok(local.rows.get(3).cat.equals("Cadeaux")&&local.category("Lagon Bleu",125).equals("À vérifier"));
+  ok(local.totals(YearMonth.from(dayTest)).out==750);
   System.out.println(count+" contrôles réussis");
  }
 }
