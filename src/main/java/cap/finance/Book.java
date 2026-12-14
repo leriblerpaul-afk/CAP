@@ -107,6 +107,41 @@ final class Book {
    }
   }
  }
+ static String incomeLabel(Row r){
+  if((r.cat.equals("Revenus")||r.cat.equals(Classifier.UNKNOWN))&&Plan.salaryLabel(r.name))return "Salaire";
+  return r.cat.isEmpty()?Classifier.UNKNOWN:r.cat;
+ }
+ static String creditReason(Row r){
+  if(r.amount<=0||income(r))return "";
+  if(r.kind==13){
+   if(r.key.contains(":unknown:"))return "Référence bancaire absente";
+   return "Crédit à confirmer";
+  }
+  if(r.kind==1)return "Crédit en attente";
+  if(r.kind==4)return "Virement interne";
+  if(r.kind==3)return "Règlement carte";
+  if(expense(r))return "Remboursement déduit des dépenses";
+  return "";
+ }
+ static final class Credits {
+  int excluded,review;
+  YearMonth latest;
+  final Map<String,Long> by=new TreeMap<>();
+  Credits(Book b,YearMonth m){
+   for(Row r:b.rows){
+    YearMonth at=YearMonth.from(r.date);
+    if(income(r)&&at.isBefore(m)&&(latest==null||at.isAfter(latest)))latest=at;
+    if(!at.equals(m))continue;
+    if(income(r))by.merge(incomeLabel(r),r.amount,Long::sum);
+    if(!creditReason(r).isEmpty()){excluded++;if(r.kind==13)review++;}
+   }
+  }
+ }
+ static List<String> categories(Map<String,Long> by){
+  List<String> items=new ArrayList<>(by.keySet());
+  items.sort((a,b)->Long.compare(by.get(b),by.get(a)));
+  return items;
+ }
  static class Totals{
   long income,out,pending,cash,fixed,saved;
   Map<String,Long> by=new TreeMap<>();
