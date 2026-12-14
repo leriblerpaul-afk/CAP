@@ -1,3 +1,12 @@
+# CAP Duo • 0.7.0 • 14 décembre 2026
+
+- Bilan complet avec légende interactive, recettes et crédits exclus motivés. Recherche, création, choix récents et catégories enrichies. Budget type indépendant.
+- 129 contrôles et relais production validés. Sauvegarde fictive chiffrée 0.6.0 restaurée à l’identique. APK release signé et vérifié.
+- Clé Android précédente introuvable. Installation parallèle fr.cap.finance.duo, conserver CAP Privé, restaurer le carnet puis reconnecter la banque. Conserver les fichiers de récupération de signature séparément.
+- À vérifier sur Samsung après reconnexion des deux comptes, crédits reçus et encours réels. Aucun accès aux données personnelles pendant les tests.
+
+- Installation de la version signée réussie sur émulateur Android 11. Accueil vérifié avec données fictives en debug. Instabilité du système de l’émulateur, validation visuelle des sous-menus et du Bilan à compléter.
+
 # CAP Privé • 0.6.0 • 14 décembre 2026
 
 - Accueil centré sur le solde daté et les opérations connues. Simulation après carte sans écriture. Bilan avec deux barres interactives et anneau, détail des débits par source et des exclusions, signalement des chevauchements possibles, classement par boutons et nature distincte. Budget type sans calendrier, charges mensualisées, épargne possible, enveloppes, curseur loisirs. Projets accessibles depuis Accueil.
