@@ -74,6 +74,7 @@ final class Bank {
   Book next=Book.decode(b.encode());
   String cursor="",uid=config.getString("uid"),identity=config.getString("identity");
   int count=0,pages=0,waiting=0,global=0,dates=0;
+  Set<String> seenPending=new HashSet<>();
   boolean balance=false;
   int rank=0;
   Row best=null;
@@ -100,7 +101,11 @@ final class Bank {
    for(int i=0;i<tx.length();i++){
     JSONObject v=tx.getJSONObject(i),a=v.getJSONObject("transaction_amount");
     String status=v.getString("status");
-    if(status.equals("RJCT"))continue;
+    if(status.equals("RJCT")||status.equals("CNCL")){
+     String cancelled=v.optString("entry_reference","");
+     if(!cancelled.isEmpty())Plan.cancel(next,"eb:"+identity+":"+cancelled);
+     continue;
+    }
     if(!a.getString("currency").equals("EUR"))throw new Failure("Devise étrangère non convertie. Aucun ajout.");
     if(++count>5000)throw new Failure("Trop d’opérations. Synchronisation annulée.");
     String direction=v.getString("credit_debit_indicator");
@@ -124,8 +129,8 @@ final class Bank {
     String date=v.isNull("transaction_date")?bookDate:v.getString("transaction_date");
     if(!date.equals(bookDate)&&!bookDate.isEmpty())dates++;
     boolean aggregate=norm(name).matches(".*(debit differe|releve (de )?(carte|cb)|total (carte|cb)|debit (mensuel )?(carte|cb)|facture carte).*");
-    int kind=aggregate?13:status.equals("PDNG")?1:status.equals("BOOK")?0:13;
-    if(aggregate)global++;if(kind==1)waiting++;
+    int kind=aggregate?13:Plan.waiting(status)?1:status.equals("BOOK")?0:13;
+    if(aggregate)global++;if(kind==1&&value<0)waiting++;
     if(date.isEmpty())kind=13;
     else{
      LocalDate day=LocalDate.parse(date);
@@ -138,17 +143,20 @@ final class Bank {
     if(ref.isEmpty()){row.kind=13;ref="unknown:"+row.fingerprint()+":"+occurrences.merge(row.fingerprint(),1,Integer::sum);}
     row.key="eb:"+identity+":"+ref;
     row.batch=bookDate.isEmpty()?"":"date:"+bookDate;
+    if(kind==1)seenPending.add(row.key);
     Plan.merge(next,row);
    }
    cursor=page.getString("cursor");
   }while(!cursor.isEmpty());
+  // Merely disappearing from a full response does not prove settlement.
+  for(Row x:next.rows)if(x.kind==1&&x.key.startsWith("eb:"+identity+":")&&!seenPending.contains(x.key))x.kind=13;
   if(best!=null){next.rows.removeIf(x->x.key.equals("bank-balance"));next.rows.add(best);}
   String report=count+" opération(s) reçue(s)"+(first==null?"":" du "+first+" au "+last)+" sur 90 jours demandés.\n"+
     waiting+" en attente • "+global+" débits globaux possibles • "+dates+" dates d’achat et de débit distinctes.\n"+
     (balance?best.name+" reçu.":"Aucun solde EUR reconnu.")+"\nLe détail de la carte différée peut manquer. Comparez avec Ma Banque.";
   synchronized(Bank.class){
    Classifier.fill(next);verify();vault.save(next);b.rows=next.rows;
-   config.put("last",System.currentTimeMillis()).put("count",count).put("balance",balance).put("report",report);save();
+   config.put("last",System.currentTimeMillis()).put("waiting",waiting).put("count",count).put("balance",balance).put("report",report);save();
   }
  }
 }
