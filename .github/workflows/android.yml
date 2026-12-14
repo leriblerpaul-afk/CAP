@@ -2,7 +2,7 @@ name: CAP Android
 on:
   workflow_dispatch:
   push:
-    paths: ['relay/**', 'src/**', '*.gradle', 'Checks.java', 'check.sh', '.github/workflows/android.yml']
+    paths: ['relay/**', 'src/**', '*.gradle', 'gradle.properties', 'Checks.java', 'check.sh', '.github/workflows/android.yml']
 permissions:
   contents: read
 jobs:
