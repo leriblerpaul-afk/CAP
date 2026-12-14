@@ -23,7 +23,8 @@ jobs:
       - run: bash check.sh
       - run: node relay/test.mjs
       - run: node relay/production/test.mjs
-      - run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0'
+      - run: node relay/production/retour.test.mjs
+      - run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36' 'build-tools;35.0.0'
       - run: gradle assembleDebug
       - run: '"$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose build/outputs/apk/debug/CAP-debug.apk'
       - uses: actions/upload-artifact@v4
