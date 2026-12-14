@@ -54,6 +54,59 @@ final class Book {
   }
   m.put(r.cat.replaceFirst("^Remboursement *",""),-r.amount);return m;
  }
+ static final String[] SOURCES={"Carte · comptabilisé","Carte · en attente","Compte · comptabilisé","Compte · en attente","Imports et saisies","Remboursements"};
+ static final String[] OMITTED={"Débit global carte","Virement interne","À contrôler","Épargne versée","Crédit en attente"};
+ static boolean income(Row r){
+  return r.budget()&&r.kind!=1&&r.amount>0&&!r.cat.startsWith("Remboursement");
+ }
+ static boolean expense(Row r){
+  return r.budget()&&(r.amount<0||r.amount>0&&r.kind!=1&&r.cat.startsWith("Remboursement"));
+ }
+ static boolean cardRow(Row r,String card){
+  return r.kind==2||!card.isEmpty()&&r.key.startsWith("eb:"+card+":");
+ }
+ static int source(Row r,String card){
+  if(!expense(r))return -1;
+  if(r.amount>0)return 5;
+  if(cardRow(r,card))return r.kind==1?1:0;
+  if(!r.key.startsWith("eb:"))return 4;
+  return r.kind==1?3:2;
+ }
+ static int omitted(Row r){
+  switch(r.kind){
+   case 3:return 0;
+   case 4:return 1;
+   case 13:return 2;
+   case 11:return 3;
+   case 1:return r.amount>0?4:-1;
+   default:return -1;
+  }
+ }
+ // Highlight possible overlaps in existing history. Never delete or reclassify on a guess.
+ static Set<Row> suspects(Book b,YearMonth month){
+  Set<Row> rows=new HashSet<>();
+  Map<String,Row> seen=new HashMap<>();
+  for(Row x:b.rows){
+   if(!month.equals(YearMonth.from(x.date))||!expense(x)||x.amount>=0)continue;
+   if(Plan.aggregate(x.name))rows.add(x);
+   String key=x.amount+"|"+x.date+"|"+Classifier.merchant(x.name);
+   Row prior=seen.put(key,x);
+   if(prior!=null){rows.add(prior);rows.add(x);}
+  }
+  return rows;
+ }
+ static class Breakdown {
+  final long[] sums=new long[SOURCES.length];
+  final int[] count=new int[SOURCES.length],excluded=new int[OMITTED.length];
+  long total;
+  Breakdown(Book b,YearMonth m,String card){
+   for(Row r:b.rows)if(YearMonth.from(r.date).equals(m)){
+    int bucket=source(r,card),skip=omitted(r);
+    if(bucket>=0){count[bucket]++;sums[bucket]-=r.amount;total-=r.amount;}
+    if(skip>=0)excluded[skip]++;
+   }
+  }
+ }
  static class Totals{
   long income,out,pending,cash,fixed,saved;
   Map<String,Long> by=new TreeMap<>();
@@ -66,13 +119,10 @@ final class Book {
    if(!YearMonth.from(r.date).equals(month))continue;
    if(r.kind==0||r.kind==3||r.kind==4||r.kind==11)t.cash+=r.kind==11?-r.amount:r.amount;
    if(r.kind==11)t.saved+=r.amount;
-   if(r.kind==1&&r.amount>0)continue;
-   if(r.budget()){
-    if(r.amount>0&&!r.cat.startsWith("Remboursement"))t.income+=r.amount;
-    else {
-     t.out-=r.amount;
-     allocation(r).forEach((cat,value)->t.by.merge(cat,value,Long::sum));
-    }
+   if(income(r))t.income+=r.amount;
+   if(expense(r)){
+    t.out-=r.amount;
+    allocation(r).forEach((cat,value)->t.by.merge(cat,value,Long::sum));
    }
   }
   return t;
