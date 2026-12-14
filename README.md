@@ -1,6 +1,6 @@
 # CAP • Chaque euro a une destination
 
-Version Android 0.4.1 **CAP Privé** sur refonte. Main conserve la 0.1. La version 0.2 reste dans un paquet Android indépendant, pour les essais uniquement. [Connexion Enable Banking](ENABLE_BANKING.md) · [Avancement et limites](PROGRESS.md) · [Besoins](SPECIFICATIONS.md).
+Version Android 0.5.0 **CAP Privé** sur refonte. Main conserve la 0.1. La version 0.2 reste dans un paquet Android indépendant, pour les essais uniquement. [Connexion Enable Banking](ENABLE_BANKING.md) · [Avancement et limites](PROGRESS.md) · [Besoins](SPECIFICATIONS.md).
 
 La 0.4 utilise la production. Vérifier les chiffres dans Ma Banque, notamment la carte à débit différé, avant de prendre une décision. Ne pas restaurer une sauvegarde de démonstration dans le carnet réel.
 
@@ -43,3 +43,9 @@ Installer par-dessus la 0.4.0. Ouvrir Réglages → Budget permanent pour défin
 Le salaire reconnu remplace la prévision. Par prudence, les autres crédits non rapprochés réduisent aussi les revenus restant à prévoir. Vérifier les charges dont le montant ou le libellé change. Une seule transaction couvre au plus une charge.
 
 Actualiser la banque puis toucher la ligne des débits en attente. Elle indique les débits transmis sur la période de synchronisation du compte choisi. Le détail mensuel comprend les débits en attente retenus, y compris les ajouts manuels. Les données sans référence, les rapprochements incertains et les débits globaux restent à contrôler. Les fonds bloqués ne représentent pas forcément des dépenses par carte.
+
+## Compte courant et carte en 0.5.0
+
+Installer la mise à jour sans désinstaller. Dans Réglages → État bancaire → Comptes, choisir sa caisse puis autoriser les deux comptes dans le parcours bancaire officiel. De retour dans CAP, sélectionner d’abord le compte courant puis l’encours carte. Conserver cet ordre à chaque renouvellement. Le jeton CAP enregistré est réutilisé. Si la session est expirée, passer par Connecter ma banque.
+
+L’actualisation lit les deux sources avant d’enregistrer le carnet. Le solde comptable carte est indiqué séparément si fourni. Il ne s’ajoute pas aux dépenses. Vérifier dans Ma Banque les achats effectivement transmis, le montant de l’encours et le traitement du débit mensuel. Les crédits carte, doublons possibles et débits globaux reconnus restent à contrôler. Une erreur de lecture d’une source interrompt la mise à jour des deux.
