@@ -103,6 +103,11 @@ final class Plan {
   return Math.abs(java.time.temporal.ChronoUnit.DAYS.between(x.date,y.date))<=45&&
    (Classifier.merchant(x.name).equals(Classifier.merchant(y.name))||x.batch.equals("date:"+y.date)||y.batch.equals("date:"+x.date));
  }
+ static boolean pendingPair(Row x,Row y){
+  if(x.amount!=y.amount||x.kind!=1&&y.kind!=1||Math.abs(java.time.temporal.ChronoUnit.DAYS.between(x.date,y.date))>45)return false;
+  String key=Classifier.merchant(x.name);
+  return norm(x.name).equals(norm(y.name))||Classifier.learnable(key)&&key.equals(Classifier.merchant(y.name));
+ }
  static void merge(Book b,Row r){
   if(r.key.isEmpty())throw new IllegalArgumentException();
   for(int i=0;i<b.rows.size();i++){
@@ -118,7 +123,7 @@ final class Plan {
    return;
   }
   for(Row x:b.rows)if(x.kind<5&&(crossDuplicate(x,r)||x.fingerprint().equals(r.fingerprint())||
-    x.kind==1&&r.amount==x.amount&&norm(x.name).equals(norm(r.name)))){
+    pendingPair(x,r))){
    r.kind=13;break;
   }
   b.rows.add(r);
