@@ -155,7 +155,7 @@ class Store(app: Application) : AndroidViewModel(app) {
         Envelopes.refresh(context)
     }
 
-    fun setTheme(mode: Int) {
+    fun chooseTheme(mode: Int) {
         theme = mode
         look.edit().putInt("theme", mode).apply()
     }

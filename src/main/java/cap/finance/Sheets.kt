@@ -451,7 +451,7 @@ private fun SettingsSheet(store: Store, files: Files) {
 private fun SingleChoiceTheme(store: Store) {
     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
         listOf("📱 Auto", "☀️ Clair", "🌙 Sombre").forEachIndexed { i, s ->
-            SegmentedButton(store.theme == i, { store.setTheme(i) }, SegmentedButtonDefaults.itemShape(i, 3)) { Text(s) }
+            SegmentedButton(store.theme == i, { store.chooseTheme(i) }, SegmentedButtonDefaults.itemShape(i, 3)) { Text(s) }
         }
     }
 }
