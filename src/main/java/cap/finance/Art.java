@@ -7,7 +7,7 @@ import android.view.View;
 import java.util.*;
 
 final class Art extends View {
- static final int[] colors={0xff21b69f,0xffefb664,0xff5384cd,0xffe67c76,0xff8e80c6,0xff55c7e0,0xff90b66e};
+ static final int[] colors={0xff7863ef,0xff23b39f,0xffffa263,0xffea6895,0xff569aff,0xffce88fa,0xff95bd48};
  final Paint p=new Paint(3);
  float phase=1;
  final double fraction;
@@ -29,7 +29,7 @@ final class Art extends View {
   p.setStyle(Paint.Style.FILL);p.setStrokeCap(Paint.Cap.ROUND);
   if(style==0){
    p.setColor(0x307e9aab);c.drawRoundRect(0,0,w,h,h,h,p);
-   p.setColor(fraction>=1?0xffe89463:0xff23bca3);c.drawRoundRect(0,0,w*f,h,h,h,p);return;
+   p.setColor(fraction>=1?0xffe89463:0xff7965ed);c.drawRoundRect(0,0,w*f,h,h,h,p);return;
   }
   if(style==1){
    float side=Math.min(w,h),cx=w/2,cy=h/2,r=side*.39f;
