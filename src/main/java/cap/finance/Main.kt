@@ -64,7 +64,13 @@ class Main : ComponentActivity() {
             statusBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
-        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        val debuggable = applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
+        if (debuggable && intent?.getBooleanExtra("demo", false) == true && savedInstanceState == null) {
+            store.demo = true
+            store.tab = intent.getIntExtra("tab", 0)
+            if (intent.hasExtra("theme")) store.theme = intent.getIntExtra("theme", 0)
+        }
+        if (!store.demo) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         if (savedInstanceState == null) intent?.let { if (it.data != null || it.action == "cap.envelopes") store.pendingIntent = it }
         setContent {
             val dark = when (store.theme) { 1 -> false; 2 -> true; else -> isSystemInDarkTheme() }

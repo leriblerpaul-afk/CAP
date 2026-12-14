@@ -87,6 +87,8 @@ class Store(app: Application) : AndroidViewModel(app) {
     var importMode = 0
     val snack = SnackbarHostState()
     var pendingIntent: Intent? = null
+    /** Carnet fictif en mémoire (builds debug lancés avec l’extra « demo »). */
+    var demo = false
 
     init {
         Categories.load(context)
@@ -127,7 +129,7 @@ class Store(app: Application) : AndroidViewModel(app) {
                 if (Classifier.fill(b) > 0) try { v.save(b) } catch (conflict: Exception) { b = v.load() }
                 val k = Bank(dir, v)
                 ({
-                    vault = v; book = b; bank = k; opened = true
+                    vault = v; book = if (demo) Demo.book() else b; bank = k; opened = true
                     Envelopes.refresh(context)
                     val intent = pendingIntent
                     pendingIntent = null
