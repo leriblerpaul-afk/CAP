@@ -63,3 +63,6 @@ Ouvrir CAP, actualiser les dépenses automatiquement, comprendre immédiatement 
 
 ## Budget permanent et débits en attente • 14 décembre 2026
 Saisir une fois le salaire, le loyer et les charges. Reconduire le plan automatiquement et intégrer les opérations synchronisées sans additionner prévision et réalisation. Distinguer budget prévisionnel, revenus reçus et solde. Montrer les encours transmis et les limites de couverture sans conclure à un encours nul en l’absence de données.
+
+## 0.5.0 • Compte courant et carte
+Permettre de choisir dans une même autorisation le compte courant et son encours carte en euros. Les synchroniser ensemble, distinguer les soldes et les sources et protéger le budget contre le double comptage du débit différé.
