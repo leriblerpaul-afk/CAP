@@ -1,3 +1,10 @@
+# CAP Privé • 0.5.0 • 14 décembre 2026
+
+- Double sélection, réautorisation depuis État bancaire, deux lectures paginées avant enregistrement du carnet, soldes séparés, contrôles des doublons et de l’historique mono-compte. Relais déployé inchangé.
+- 88 contrôles JVM réussis et relais simulé à deux comptes OK. APK release compilé hors ligne sans lint et certificat identique à 0.4.1. Pas de test Android ni de session bancaire réelle sur cette version.
+- À confirmer sur Samsung après autorisation des deux comptes, stabilité des identifiants, disponibilité du solde comptable et des achats individuels, libellé du prélèvement mensuel et doublons. Contrôler les lignes ambiguës avant utilisation des totaux. Sauvegarde durable de la clé de signature à confirmer.
+- SHA-256 CAP-0.5.0.apk 225dd2ccf590f66ef44ec1b3abcd8ccdb6758ed109b654b5b969b0e77f39f691
+
 # CAP Privé • 0.4.1 • 14 décembre 2026
 
 - Budget permanent, conversion d’une opération existante en prévision, rapprochement des salaires et charges, crédit en attente exclu des revenus. Débits HOLD et PDNG signalés, annulations référencées, date d’achat conservée lors du débit et contrôle des disparitions.
