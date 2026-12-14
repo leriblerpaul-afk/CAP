@@ -7,12 +7,42 @@ import static cap.finance.Book.*;
 /** Local merchant aliases. The bank's original text and reference are never rewritten. */
 final class Classifier {
  static final String UNKNOWN="À vérifier";
- static final String[] CHOICES={"Courses","Restaurants","Loyer","Logement","Transport","Carburant","Train","Abonnements","Santé","Sport","Loisirs","Shopping","Cadeaux","Vacances","Compléments","Assurances","Impôts","Frais bancaires","Autres","Revenus","Remboursement Courses"};
+ static final String[] INCOMES={"Salaire","Prime","Aides","Vente","Intérêts","Cadeau reçu","Loyers reçus","Autres revenus"};
+ static final String[] CHOICES={"Courses","Restaurants","Loyer","Logement","Transport","Carburant","Train","Abonnements","Santé","Sport","Loisirs","Shopping","Cadeaux","Vacances","Compléments","Assurances","Impôts","Frais bancaires","Énergie","Eau","Téléphone","Internet","Entretien auto","Recharge électrique","Péages","Stationnement","Animaux","Enfants","Beauté","Vêtements","Maison","Travaux","Formation","Culture","Jeux vidéo","Sorties","Dons","Espèces","Crédit","Autres"};
+ static String custom(String value){
+  String n=value.trim();
+  if(n.length()>100||norm(n).isEmpty()||n.contains("|")||n.startsWith("#")||n.startsWith("@")||norm(n).startsWith("remboursement"))throw new IllegalArgumentException();
+  return n;
+ }
+ static List<String> options(Book b,boolean positive){
+  LinkedHashSet<String> options=new LinkedHashSet<>();
+  if(positive)Collections.addAll(options,INCOMES);
+  else for(Row r:b.rows)if(r.kind==7)options.add(r.cat);
+  for(int i=b.rows.size()-1;i>=0;i--){
+   Row r=b.rows.get(i);
+   if(positive&&income(r)&&!r.cat.equals("Revenus"))options.add(r.cat);
+   if(!positive&&expense(r))options.addAll(allocation(r).keySet());
+  }
+  if(!positive)Collections.addAll(options,CHOICES);
+  options.remove(UNKNOWN);options.remove("");options.remove("Revenus");
+  return new ArrayList<>(options);
+ }
  static final class Alias {
   final Pattern p;final String category;
   Alias(String c,String re){category=c;p=Pattern.compile("(?:^| )(?:"+re+")(?= |$)");}
  }
  static final Alias[] aliases={
+  new Alias("Recharge électrique","ionity|chargemap|fastned|tesla supercharger|electra recharge"),
+  new Alias("Stationnement","parking|stationnement|indigo park|easypark"),
+  new Alias("Péages","autoroutes?|peage|aprr|vinci autoroutes"),
+  new Alias("Entretien auto","norauto|feu vert|speedy|controle technique"),
+  new Alias("Énergie","edf|enedis|electricite|engie|gaz de france"),
+  new Alias("Eau","veolia eau|suez eau|saur"),
+  new Alias("Animaux","veterinaire|zooplus|maxi zoo"),
+  new Alias("Beauté","sephora|nocibe|coiffure"),
+  new Alias("Téléphone","free mobile|orange mobile"),
+  new Alias("Internet","free haut debit|fibre internet"),
+  new Alias("Espèces","retrait dab|retrait distributeur"),
   new Alias("Carburant","dac|automate carburant|station service|carburants?|essence|total ?energies|total access|esso|avia|shell|bp express|(?:super u|leclerc|intermarche|carrefour) station|station (?:u|intermarche|leclerc|carrefour)"),
   new Alias("Compléments","my ?protein|nutri ?muscle|nutri ?pure|bulk powders|proz[iy]s|whey isolate"),
   new Alias("Restaurants","mc ?donald ?s?|mcdo|mcdonalds|mcdonald|quick burger|burger ?king|kfc|subway|o tacos|otacos|pizza[a-z]*|domino s|sushi|restau[a-z]*|resto|brasserie|bistrot?|kebab|deliveroo|uber ?eats|just eat|au bureau|flunch|buffalo grill|tacos"),
