@@ -39,7 +39,7 @@ public final class Envelopes extends AppWidgetProvider {
    }else{
     Book b=new Vault(c.getNoBackupFilesDir()).load();
     Template t=new Template(b);Book.Totals actual=b.totals(m);
-    boolean review=b.rows.stream().anyMatch(x->x.kind==13&&YearMonth.from(x.date).equals(m));
+    boolean review=!Book.suspects(b,m).isEmpty()||b.rows.stream().anyMatch(x->x.kind==13&&YearMonth.from(x.date).equals(m));
     long left=t.left(actual);
     if(t.caps.isEmpty()){value="Créer un budget";detail="Choisis tes enveloppes dans CAP";}
     else{
