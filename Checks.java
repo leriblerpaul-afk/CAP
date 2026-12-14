@@ -155,6 +155,32 @@ class Checks {
   Plan.pairHistory(legacy,"main","card");
   ok(oldBuy.kind==2&&oldPay.kind==13&&legacy.totals(m).out==1000);
   ok(legacy.totals(m).cash==0&&oldBuy.cat.equals("Courses"));
+  // TEMPLATE_TESTS
+  Book scenario=Book.decode(dual.encode());
+  Totals before=scenario.totals(m);
+  Row pay=Template.line(5,"Salaire",210000),rent=Template.line(6,"Loyer",64000);
+  Row fun=Template.line(7,"Loisirs",12500),food=Template.line(7,"Courses",37000);
+  Row power=Template.line(6,"Électricité",15001);power.key="quarter";
+  for(Row item:new Row[]{pay,rent,fun,food,power,Template.line(12,"Épargne",60000)})Template.change(scenario,null,item);
+  Template model=new Template(scenario);
+  ok(model.income==210000&&model.fixed==69001&&model.variable==49500);
+  ok(model.saving()==91499&&model.free()==31499);
+  ok(scenario.totals(m).cash==before.cash&&scenario.totals(m).out==before.out&&scenario.totals(m).income==before.income);
+  ok(model.left(scenario.totals(m))==46300&&model.left(scenario.totals(m.plusMonths(12)))==49500);
+  scenario.rows.add(new Row(0,d,"Cadeau",-60000,"Cadeaux"));
+  ok(model.left(scenario.totals(m))==46300);
+  scenario.rows.add(new Row(0,d,"Courses remboursées",1000,"Remboursement Courses"));
+  ok(model.left(scenario.totals(m))==47300);
+  scenario.rows.add(new Row(0,d,"Festival",-50000,"Loisirs"));
+  ok(model.left(scenario.totals(m))==-2700);
+  reject(()->Template.change(scenario,null,Template.line(7,"courses",5000)));
+  reject(()->Template.line(6,"Loyer",-500));
+  Template.change(scenario,food,Template.line(7,"Courses",40000));
+  ok(new Template(scenario).left(scenario.totals(m))==300);
+  Template.change(scenario,fun,null);
+  Template reload=new Template(Book.decode(scenario.encode()));
+  ok(reload.variable==40000&&reload.target==60000&&reload.fixed==69001);
+  ok(scenario.totals(m.plusMonths(1)).income==0&&scenario.totals(m.plusMonths(1)).out==0);
   System.out.println(count+" contrôles réussis");
  }
 }
