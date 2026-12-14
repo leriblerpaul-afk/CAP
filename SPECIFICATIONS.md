@@ -60,3 +60,6 @@ Ouvrir CAP, actualiser les dépenses automatiquement, comprendre immédiatement 
 
 ## Révision du 14 décembre 2026
 Éviter toute actualisation involontaire pendant la consultation et conserver la position au retour dans la liste. Privilégier un bouton explicite sur l’accueil pour éviter la confusion avec le glissement. Revoir les trois écrans, les couleurs, les boutons et les animations. Classer automatiquement les opérations anciennes non attribuées et les nouvelles, conserver les corrections, distinguer la catégorie du contrôle comptable et apprendre localement sur demande.
+
+## Budget permanent et débits en attente • 14 décembre 2026
+Saisir une fois le salaire, le loyer et les charges. Reconduire le plan automatiquement et intégrer les opérations synchronisées sans additionner prévision et réalisation. Distinguer budget prévisionnel, revenus reçus et solde. Montrer les encours transmis et les limites de couverture sans conclure à un encours nul en l’absence de données.
