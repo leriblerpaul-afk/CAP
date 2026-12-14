@@ -22,7 +22,7 @@ public final class Daily extends JobService {
     Vault v=new Vault(getNoBackupFilesDir());
     Bank bank=new Bank(getNoBackupFilesDir(),v);
     if(bank.ready()&&System.currentTimeMillis()-bank.config.optLong("last")>21600000L)bank.sync(v.load());
-   }catch(Exception ignored){}finally{jobFinished(p,false);}
+   }catch(Exception ignored){}finally{try{Envelopes.render(this);}finally{jobFinished(p,false);}}
   }).start();return true;
  }
  public boolean onStopJob(JobParameters p){return false;}
