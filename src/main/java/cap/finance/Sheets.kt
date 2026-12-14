@@ -417,12 +417,13 @@ private fun SetupSheet(store: Store) {
 
 @Composable
 private fun SettingsSheet(store: Store, files: Files) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     val k = store.bank
     val extra = LocalExtra.current
     BottomSheet({ store.sheet = null }) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Logo(48); Spacer(Modifier.width(14.dp))
-            Column { Text("CAP Duo", style = MaterialTheme.typography.titleLarge); Muted("Version 1.0.0 · données chiffrées sur le téléphone") }
+            Column { Text("CAP Duo", style = MaterialTheme.typography.titleLarge); Muted("Version ${context.packageManager.getPackageInfo(context.packageName, 0).versionName} · données chiffrées sur le téléphone") }
         }
         Spacer(Modifier.height(10.dp))
         Text("Banque", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
@@ -430,6 +431,9 @@ private fun SettingsSheet(store: Store, files: Files) {
             Action("🏦  État de la connexion", sub = k.status()) { store.sheet = Sheet.BankState }
             Action("🔄  Actualiser maintenant") { store.sheet = null; store.refresh() }
         } else Action("🏦  Connecter ma banque", sub = if (k?.config?.optBoolean("expired") == true) "Autorisation à renouveler" else "Crédit Agricole, lecture seule") { store.sheet = null; store.connect() }
+        Action("⬇️  Mettre à jour CAP", sub = "Dernière version publiée sur GitHub") {
+            context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/leriblerpaul-afk/CAP/releases/latest")))
+        }
         HorizontalDivider(Modifier.padding(vertical = 6.dp))
         Text("Apparence", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
         SingleChoiceTheme(store)

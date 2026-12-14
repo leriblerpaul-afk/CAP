@@ -16,7 +16,8 @@ android {
   applicationId 'fr.cap.finance.duo'
   minSdk 28
   targetSdk 36
-  versionCode 10
+  // Numéro croissant fourni par le workflow de publication (10 en local).
+  versionCode((System.getenv('CAP_BUILD') ?: '10').toInteger())
   versionName '1.0.0'
  }
  buildFeatures { compose true }
