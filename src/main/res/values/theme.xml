@@ -1,0 +1,8 @@
+<resources>
+ <color name="ocean">#0B2336</color>
+ <style name="Ocean" parent="android:style/Theme.Material.NoActionBar">
+  <item name="android:windowBackground">@color/ocean</item>
+  <item name="android:colorAccent">#219E90</item>
+  <item name="android:fontFamily">sans</item>
+ </style>
+</resources>

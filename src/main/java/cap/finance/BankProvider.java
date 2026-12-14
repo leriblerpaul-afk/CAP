@@ -63,7 +63,7 @@ final class Statement implements BankProvider {
     }
     int k=mode;
     if(mode==0&&norm(label).matches(".*(debit differe|releve carte|total carte|debit carte|facture carte|debit mensuel cb).*"))k=3;
-    Row r=new Row(k,day(cell(line,d)),label,value,book.category(label));
+    Row r=new Row(k,day(cell(line,d)),label,value,book.category(label,value));
     r.batch=batch;result.add(r);
    }catch(RuntimeException e){errors++;}
   }

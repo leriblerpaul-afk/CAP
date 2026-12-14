@@ -1,0 +1,16 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Retour à CAP</title>
+<style>body{background:#0b2336;color:white;font:18px system-ui;padding:12%}a{display:block;margin:14px 0;background:#52d6ba;color:#0b2336;border-radius:28px;padding:18px;text-align:center;text-decoration:none}a.old{background:transparent;color:#52d6ba;border:2px solid #52d6ba}</style>
+<h1>CAP</h1><p id="status">Autorisation interrompue. Revenez dans CAP.</p><a hidden id="duo">Revenir dans CAP Duo</a><a hidden id="privee" class="old">Revenir dans l’ancienne CAP Privé</a>
+<script>
+const q=new URLSearchParams(location.search),code=q.get('code'),state=q.get('state')
+history.replaceState(null,'','/retour')
+if(code&&state){
+ document.querySelector('#status').textContent='Terminez la connexion sur votre téléphone.'
+ const query=new URLSearchParams({code,state})
+ for(const [id,pkg] of [['duo','fr.cap.finance.duo'],['privee','fr.cap.finance.privee']]){
+  const link=document.querySelector('#'+id)
+  link.hidden=false
+  link.href='intent://retour?'+query+'#Intent;scheme=capfinanceprivee;package='+pkg+';end'
+ }
+}
+</script></html>

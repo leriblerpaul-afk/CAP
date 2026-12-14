@@ -1,0 +1,57 @@
+name: CAP publication
+# Fabrique l'APK CAP Duo signé et le publie dans les Releases GitHub,
+# téléchargeable directement depuis le téléphone.
+on:
+  workflow_dispatch:
+  push:
+    branches: [refonte, main]
+    paths: ['src/**', '*.gradle', 'gradle.properties']
+permissions:
+  contents: write
+concurrency: release
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+      - name: Numéro de version
+        run: echo "CAP_BUILD=$((10 + ${{ github.run_number }}))" >> "$GITHUB_ENV"
+      - run: bash check.sh
+      - run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36' 'build-tools;35.0.0'
+      - run: gradle assembleRelease
+      - name: Signature CAP Duo
+        env:
+          STORE: ${{ secrets.CAP_STORE_BASE64 }}
+          PASS: ${{ secrets.CAP_STORE_PASSWORD }}
+        run: |
+          set -eu
+          [ -n "$STORE" ] && [ -n "$PASS" ] || { echo "Secrets CAP_STORE_BASE64 et CAP_STORE_PASSWORD absents : Settings, Secrets and variables, Actions."; exit 1; }
+          umask 077
+          trap 'rm -f "$RUNNER_TEMP/cap.p12"' EXIT
+          printf '%s' "$STORE" | base64 --decode > "$RUNNER_TEMP/cap.p12"
+          signer="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          "$signer" sign --ks "$RUNNER_TEMP/cap.p12" --ks-pass env:PASS --out CAP.apk build/outputs/apk/release/CAP-release-unsigned.apk
+          "$signer" verify --print-certs CAP.apk | tr -d ':' | tr 'A-F' 'a-f' | grep -q 'cafee72723470b135300f382e5def6bd4d1e4235606b8ed4159f2f7230770fcc' || { echo "Certificat différent de CAP Duo"; rm -f CAP.apk; exit 1; }
+      - name: Publier dans les Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          version=$(sed -n "s/.*versionName '\([^']*\)'.*/\1/p" build.gradle)
+          tag="v$version-$CAP_BUILD"
+          file="CAP-Duo-$version-$CAP_BUILD.apk"
+          cp CAP.apk "$file"
+          sha=$(sha256sum "$file" | cut -d' ' -f1)
+          gh release create "$tag" "$file" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+            --title "CAP Duo $version · version $CAP_BUILD" \
+            --notes "Sur le téléphone : touche $file ci-dessous pour le télécharger, puis ouvre-le pour installer ou mettre à jour CAP Duo. Signé avec le certificat CAP Duo. SHA-256 : $sha"

@@ -7,7 +7,7 @@ import java.security.*;
 import javax.crypto.*;
 import java.util.*;
 
-final class Vault {
+public final class Vault {
  final AtomicFile file;
  final SecretKey key;
  Vault(File dir)throws Exception{
@@ -21,15 +21,18 @@ final class Vault {
   }
   key=(SecretKey)store.getKey("cap1",null);
  }
- Book load()throws Exception{
-  try{return Book.decode(Crypto.open(key,file.readFully()));}
+ byte[] prior;
+ Book load()throws Exception{synchronized(Vault.class){return read();}}
+ Book read()throws Exception{
+  try{prior=file.readFully();return Book.decode(Crypto.open(key,prior));}
   catch(FileNotFoundException e){if(file.getBaseFile().exists())throw e;return new Book();}
  }
- void save(Book book)throws Exception{
+ void save(Book book)throws Exception{synchronized(Vault.class){
+  if(!Arrays.equals(prior,file.getBaseFile().exists()?file.readFully():null))throw new IOException();
   byte[] data=Crypto.seal(key,book.encode());
   FileOutputStream out=file.startWrite();
   try{out.write(data);out.getFD().sync();file.finishWrite(out);}
   catch(Exception e){file.failWrite(out);throw e;}
-  if(!Arrays.equals(data,file.readFully()))throw new IOException();
+  if(!Arrays.equals(data,file.readFully()))throw new IOException();prior=data;}
  }
 }
