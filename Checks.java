@@ -83,7 +83,7 @@ class Checks {
   ok(local.category("PAIEMENT CARTE 12/05 E.LECLERC DOLE",-250).equals("Courses"));
   ok(local.category("INTERMARCHE DAC",-1).equals("Carburant"));
   ok(local.category("CB MC DONALD’S",-1).equals("Restaurants"));
-  ok(local.category("PRLV SEPA EDF",-1).equals("Logement"));
+  ok(local.category("PRLV SEPA EDF",-1).equals("Énergie"));
   ok(local.category("VIR inconnu",1).equals("À vérifier"));
   ok(local.category("AVOIR SUPER U",1).equals("Remboursement Courses"));
   ok(local.category("SUPER U",1).equals("À vérifier"));
@@ -210,6 +210,33 @@ class Checks {
   Row statement=new Row(0,d,"RELEVE CARTE",-4600,"Autres");audit.rows.add(statement);
   ok(suspects(audit,m).contains(statement));
   statement.kind=3;ok(new Breakdown(audit,m,"card").total==10100);
+  // CREDIT_TESTS
+  Book creditsBook=new Book();
+  creditsBook.rows.add(Template.line(5,"Salaire",222000));
+  creditsBook.rows.add(new Row(0,d.minusMonths(1),"Paie",220000,"Revenus"));
+  creditsBook.rows.add(new Row(13,d,"Crédit à vérifier",17000,Classifier.UNKNOWN));
+  creditsBook.rows.add(new Row(1,d,"Crédit futur",2500,"Revenus"));
+  creditsBook.rows.add(new Row(4,d,"Compte épargne",19000,"Interne"));
+  creditsBook.rows.add(new Row(0,d,"Retour",2000,"Remboursement Courses"));
+  Credits empty=new Credits(creditsBook,m);
+  ok(empty.by.isEmpty()&&empty.latest.equals(m.minusMonths(1)));
+  ok(empty.excluded==4&&empty.review==1);
+  ok(creditsBook.totals(m).income==0&&creditsBook.totals(m).out==-2000);
+  creditsBook.rows.add(new Row(0,d,"VIR SALAIRE",230000,"Revenus"));
+  creditsBook.rows.add(new Row(0,d,"Vente",4000,"Vente"));
+  Credits paid=new Credits(creditsBook,m);
+  ok(paid.by.get("Salaire")==230000&&paid.by.get("Vente")==4000);
+  ok(paid.by.values().stream().mapToLong(Long::longValue).sum()==creditsBook.totals(m).income);
+  ok(Classifier.options(creditsBook,true).contains("Salaire"));
+  ok(!Classifier.options(creditsBook,false).contains("Salaire"));
+  for(int z=0;z<15;z++)creditsBook.rows.add(new Row(0,d,"Test",-100-z,"Catégorie "+z));
+  List<String> all=categories(creditsBook.totals(m).by);
+  ok(all.size()==16&&all.get(0).equals("Catégorie 14")&&all.get(15).equals("Courses"));
+  ok(Classifier.options(Book.decode(creditsBook.encode()),false).contains("Catégorie 14"));
+  ok(creditsBook.category("RECHARGE IONITY",-1200).equals("Recharge électrique"));
+  ok(creditsBook.category("PRLV FREE MOBILE",-1800).equals("Téléphone"));
+  ok(creditsBook.category("Parking gare",-100).equals("Stationnement"));
+  reject(()->Classifier.custom("@in"));reject(()->Classifier.custom("a|b"));reject(()->Classifier.custom("Remboursement cinéma"));
   System.out.println(count+" contrôles réussis");
  }
 }
