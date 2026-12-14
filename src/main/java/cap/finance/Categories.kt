@@ -102,7 +102,7 @@ object Categories {
     fun color(name: String): Color =
         if (name == Classifier.UNKNOWN || name.isEmpty()) unknownColor else groupOf(name).color
 
-    val unknown = Group(Classifier.UNKNOWN, "🏷️", unknownColor, emptyList())
+    val unknown = Group("À classer", "🏷️", unknownColor, emptyList())
 
     /** Toutes les catégories proposées, avec celles déjà utilisées dans le carnet. */
     fun options(book: Book, income: Boolean): List<Pair<Group, List<String>>> {

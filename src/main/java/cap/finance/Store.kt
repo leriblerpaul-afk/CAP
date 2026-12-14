@@ -89,6 +89,7 @@ class Store(app: Application) : AndroidViewModel(app) {
     var pendingIntent: Intent? = null
     /** Carnet fictif en mémoire (builds debug lancés avec l’extra « demo »). */
     var demo = false
+    var demoOpen = ""
 
     init {
         Categories.load(context)
@@ -130,6 +131,7 @@ class Store(app: Application) : AndroidViewModel(app) {
                 val k = Bank(dir, v)
                 ({
                     vault = v; book = if (demo) Demo.book() else b; bank = k; opened = true
+                    if (demo) showDemo()
                     Envelopes.refresh(context)
                     val intent = pendingIntent
                     pendingIntent = null
@@ -142,6 +144,16 @@ class Store(app: Application) : AndroidViewModel(app) {
             } catch (e: Exception) {
                 ({ broken = true })
             }
+        }
+    }
+
+    private fun showDemo() {
+        when (demoOpen) {
+            "settings" -> sheet = Sheet.Settings
+            "picker" -> book.rows.firstOrNull { it.cat == Classifier.UNKNOWN }?.let { r ->
+                picker = PickerRequest("🏷️ Catégorie", false, false, false, r) { c, m -> assign(r, c, m) }
+            }
+            "operation" -> book.rows.filter { it.kind == 2 }.maxByOrNull { it.date }?.let { sheet = Sheet.Operation(it) }
         }
     }
 

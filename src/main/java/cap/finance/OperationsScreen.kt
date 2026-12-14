@@ -136,8 +136,8 @@ fun OperationsScreen(store: Store, files: Files) {
             item("summary") { Summary(store, d) }
             item("toggle") {
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                    SegmentedButton(store.expenseView, { store.expenseView = true }, SegmentedButtonDefaults.itemShape(0, 2)) { Text("Dépenses") }
-                    SegmentedButton(!store.expenseView, { store.expenseView = false }, SegmentedButtonDefaults.itemShape(1, 2)) { Text("Recettes") }
+                    SegmentedButton(store.expenseView, { store.expenseView = true }, SegmentedButtonDefaults.itemShape(0, 2), colors = segmentColors()) { Text("Dépenses") }
+                    SegmentedButton(!store.expenseView, { store.expenseView = false }, SegmentedButtonDefaults.itemShape(1, 2), colors = segmentColors()) { Text("Recettes") }
                 }
             }
             item("breakdown") { Breakdown(store, d) }
@@ -259,7 +259,7 @@ private fun Summary(store: Store, d: MonthData) {
             if (d.unknown > 0) Tag("🏷️ ${d.unknown} à classer", extra.warning) { store.openCategory(Classifier.UNKNOWN) }
             if (d.review > 0) Tag("🔎 ${d.review} à vérifier", extra.negative) { store.openCategory("#") }
             if (d.flagged.isNotEmpty()) Tag("⚠️ ${d.flagged.size} chevauchements", extra.negative) { store.openCategory("@risk") }
-            if (d.credits.excluded > 0) Tag("↩ ${d.credits.excluded} crédits hors recettes", extra.muted) { store.openCategory("@credits") }
+            if (d.credits.excluded > 0) Tag("↩ ${d.credits.excluded} crédit" + (if (d.credits.excluded > 1) "s" else "") + " hors recettes", extra.muted) { store.openCategory("@credits") }
         }
     }
 }

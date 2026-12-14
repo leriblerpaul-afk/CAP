@@ -270,8 +270,8 @@ private fun CategoryPicker(store: Store, req: PickerRequest) {
 @Composable
 private fun SingleChoiceSegmentedButtonRowCompat(refund: Boolean, onChange: (Boolean) -> Unit) {
     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-        SegmentedButton(!refund, { onChange(false) }, SegmentedButtonDefaults.itemShape(0, 2)) { Text("💰 Recette") }
-        SegmentedButton(refund, { onChange(true) }, SegmentedButtonDefaults.itemShape(1, 2)) { Text("↩ Remboursement") }
+        SegmentedButton(!refund, { onChange(false) }, SegmentedButtonDefaults.itemShape(0, 2), colors = segmentColors()) { Text("💰 Recette") }
+        SegmentedButton(refund, { onChange(true) }, SegmentedButtonDefaults.itemShape(1, 2), colors = segmentColors()) { Text("↩ Remboursement") }
     }
 }
 
@@ -451,7 +451,7 @@ private fun SettingsSheet(store: Store, files: Files) {
 private fun SingleChoiceTheme(store: Store) {
     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
         listOf("📱 Auto", "☀️ Clair", "🌙 Sombre").forEachIndexed { i, s ->
-            SegmentedButton(store.theme == i, { store.chooseTheme(i) }, SegmentedButtonDefaults.itemShape(i, 3)) { Text(s) }
+            SegmentedButton(store.theme == i, { store.chooseTheme(i) }, SegmentedButtonDefaults.itemShape(i, 3), colors = segmentColors()) { Text(s) }
         }
     }
 }

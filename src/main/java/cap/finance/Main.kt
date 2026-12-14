@@ -68,6 +68,7 @@ class Main : ComponentActivity() {
         if (debuggable && intent?.getBooleanExtra("demo", false) == true && savedInstanceState == null) {
             store.demo = true
             store.tab = intent.getIntExtra("tab", 0)
+            store.demoOpen = intent.getStringExtra("open") ?: ""
             if (intent.hasExtra("theme")) store.theme = intent.getIntExtra("theme", 0)
         }
         if (!store.demo) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)

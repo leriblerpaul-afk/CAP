@@ -269,7 +269,7 @@ fun SoftButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = t
 
 /** Ligne libellé / montant cliquable. */
 @Composable
-fun AmountLine(title: String, value: String, color: Color = MaterialTheme.colorScheme.onSurface, sub: String? = null, onClick: (() -> Unit)? = null, lead: @Composable (() -> Unit)? = null) {
+fun AmountLine(title: String, value: String, color: Color = MaterialTheme.colorScheme.onSurface, sub: String? = null, lead: @Composable (() -> Unit)? = null, onClick: (() -> Unit)? = null) {
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
@@ -308,3 +308,11 @@ fun RowScope.Metric(title: String, cents: Long, hidden: Boolean, onClick: () -> 
         AnimatedMoney(cents, hidden, MaterialTheme.typography.titleLarge, Color.White)
     }
 }
+
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+fun segmentColors() = androidx.compose.material3.SegmentedButtonDefaults.colors(
+    activeContainerColor = MaterialTheme.colorScheme.primaryContainer,
+    activeContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+    inactiveContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+)
