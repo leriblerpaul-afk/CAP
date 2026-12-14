@@ -99,6 +99,9 @@ class Checks {
   ok(local.rows.get(1).cat.equals("Sport")&&local.rows.get(2).kind==13);
   ok(local.rows.get(3).cat.equals("Cadeaux")&&local.category("Lagon Bleu",125).equals("À vérifier"));
   ok(local.totals(YearMonth.from(dayTest)).out==750);
+  Row unseen=new Row(0,dayTest,"CB 123",-10,Classifier.UNKNOWN);unseen.key="eb:fiction";Plan.merge(local,unseen);
+  Row enriched=new Row(0,dayTest,"CB 123",-10,"Shopping");enriched.key=unseen.key;Plan.merge(local,enriched);
+  ok(unseen.cat.equals("Shopping"));unseen.cat="Sport";Plan.merge(local,enriched);ok(unseen.cat.equals("Sport"));
   System.out.println(count+" contrôles réussis");
  }
 }
