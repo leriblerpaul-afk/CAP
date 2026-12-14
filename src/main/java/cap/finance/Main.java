@@ -204,6 +204,10 @@ public class Main extends Activity {
    }else label(details,"Solde indisponible",15,gold);
    if(bank.config.optInt("count")==0)label(details,"Aucune opération sur 90 jours",14,gold);
   }
+  if(bank.config.has("cardIdentity")){
+   label(details,bank.config.has("cardBalance")?"Solde carte   "+cash(bank.config.optLong("cardBalance")):"Solde carte indisponible",15,white);
+   if(bank.config.has("cardCount"))label(details,bank.config.optInt("cardCount")+" opération(s) carte sur 90 jours",13,gold);
+  }
   label(details,bank.status(),14,mint).setTypeface(Typeface.DEFAULT_BOLD);
   line.setOnClickListener(v->{if(!busy){if(bank.ready())refresh();else connect();}});
   icon(line,bank.ready()?8:13,bank.ready()?"Actualiser":"Connecter",line::performClick);
@@ -306,7 +310,8 @@ public class Main extends Activity {
    TextView name=label(text,r.name,15,white);name.setTypeface(Typeface.DEFAULT_BOLD);
    name.setPadding(dp(8),dp(12),0,dp(4));name.setMaxLines(2);name.setEllipsize(android.text.TextUtils.TruncateAt.END);
    String category=r.cat.contains("|")?"Répartie":r.cat;
-   TextView tag=label(text,(r.kind==0?"":types[r.kind]+"  ")+(r.budget()||r.kind==13?category:""),14,mint);
+   boolean cardRow=bank.config.has("cardIdentity")&&r.key.startsWith("eb:"+bank.config.optString("cardIdentity")+":");
+   TextView tag=label(text,(cardRow?(r.kind==13?"Carte · à contrôler  ":r.kind==1?"Carte · en attente  ":"Carte  "):r.kind==0?"":types[r.kind]+"  ")+(r.budget()||r.kind==13?category:""),14,mint);
    tag.setPadding(dp(8),dp(3),0,dp(10));
    if((r.budget()||r.kind==13)&&!r.cat.contains("|")){
     tag.append("  ›");tag.setOnClickListener(view->assign(r));
@@ -374,7 +379,8 @@ public class Main extends Activity {
  }
  void pendingDetails(){
   LinearLayout l=box(false);
-  info(l,"Les montants en attente ne sont pas forcément des achats par carte. Seul le compte sélectionné est synchronisé. Une absence de données ne signifie pas un encours nul.");
+  info(l,bank.config.has("cardIdentity")?"Le compte courant et la carte sont synchronisés ensemble. Le solde carte est affiché séparément. Les achats détaillés comptent à leur date d’achat. Les débits globaux repérés restent à contrôler.":"Compte courant seul. Pour ajouter la carte, ouvrez Réglages puis État bancaire et Comptes.");
+  info(l,"Les débits en attente peuvent inclure des opérations hors carte. L’absence de détail ne signifie pas un encours nul.");
   info(l,"Débits en attente inclus ce mois   "+cash(plan.pendingMonth));
   info(l,"Si un achat manque, ajoutez uniquement cet achat en négatif. Lors du débit, vérifiez les rapprochements avant de valider un éventuel doublon.");
   AlertDialog d=dialog("Débit différé",l,"Fermer",()->{});
@@ -594,14 +600,19 @@ public class Main extends Activity {
  }
  void connect(){
   if(hidden)return;
+  if(bank.config.has("token")){authorize(bank.config.optString("token"));return;}
   LinearLayout l=box(false);
   info(l,"Crédit Agricole • Accès réel en lecture seule. Saisissez le code CAP de production. Validez ensuite dans le parcours officiel de la banque.");
   EditText token=field(l,"Code CAP_TOKEN de production","");token.setInputType(129);token.setImeOptions(android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
   dialog("Connexion bancaire",l,"Choisir la banque",()->{
    String key=val(token);token.setText("");if(!key.matches("[a-zA-Z0-9]{40,128}"))throw new IllegalArgumentException();
+   authorize(key);
+  });
+ }
+ void authorize(String key){
    async(()->{
     Bank fresh=new Bank(getNoBackupFilesDir(),vault);
-    fresh.config=new org.json.JSONObject().put("token",key);
+    fresh.config.put("token",key);
     org.json.JSONArray list=fresh.call("banks",new org.json.JSONObject()).getJSONArray("banks");
     String[] names=new String[list.length()];for(int i=0;i<names.length;i++)names[i]=list.getString(i);
     return ()->{
@@ -615,7 +626,6 @@ public class Main extends Activity {
      })).show();
     };
    });
-  });
  }
  void callback(Intent intent){
   Uri data=intent.getData();intent.setData(null);
@@ -629,20 +639,46 @@ public class Main extends Activity {
    if(list.length()==0)throw new Bank.Failure("Aucun compte autorisé. Vérifiez le rattachement dans Enable Banking.");
    String[] names=new String[list.length()];
    for(int j=0;j<names.length;j++)names[j]=list.getJSONObject(j).getString("name");
-   return ()->new AlertDialog.Builder(this,dark?android.R.style.Theme_Material_Dialog_Alert:android.R.style.Theme_Material_Light_Dialog_Alert).setTitle("Compte courant en euros").setItems(names,(d,i)->async(()->{
-    org.json.JSONObject a=list.getJSONObject(i);
-    if(!a.optString("currency","EUR").equals("EUR"))throw new Bank.Failure("Sélectionnez un compte en euros.");
-    bank.config.put("session",grant.getString("session")).put("uid",a.getString("uid")).put("identity",a.getString("identity")).put("index",i);
-    bank.save();return ()->{scheduleDaily();refresh();};
-   })).show();
+   return ()->chooseAccounts(grant,list,names);
   });
  }
+ AlertDialog.Builder selector(String title){
+  return new AlertDialog.Builder(this,dark?android.R.style.Theme_Material_Dialog_Alert:android.R.style.Theme_Material_Light_Dialog_Alert).setTitle(title);
+ }
+ void chooseAccounts(org.json.JSONObject grant,org.json.JSONArray list,String[] names){
+  selector("1 · Choisis ton compte courant").setItems(names,(d,i)->{
+   ArrayList<Integer> ids=new ArrayList<>();ArrayList<String> labels=new ArrayList<>();
+   for(int j=0;j<names.length;j++)if(j!=i){ids.add(j);labels.add(names[j]);}
+   if(!bank.config.has("cardIdentity")){labels.add("Compte courant uniquement");ids.add(-1);}
+   if(ids.isEmpty()){msg("Autorise les deux comptes auprès de ta banque.");return;}
+   selector("2 · Choisis ton encours carte").setItems(labels.toArray(new String[0]),(dialog,n)->{
+    int j=ids.get(n);
+    org.json.JSONObject a=list.optJSONObject(i),card=j<0?null:list.optJSONObject(j);
+    String account=a.optString("identity"),cardId=card==null?"":card.optString("identity");
+    if(bank.config.has("cardIdentity")&&(!account.equals(bank.config.optString("identity"))||!cardId.equals(bank.config.optString("cardIdentity")))){
+     msg("Conserve le compte courant et la carte déjà associés, dans cet ordre.");chooseAccounts(grant,list,names);return;
+    }
+    if(!"EUR".equals(a.optString("currency","EUR"))||card!=null&&(!"EUR".equals(card.optString("currency","EUR"))||cardId.isEmpty()||a.optString("uid").equals(card.optString("uid")))||!Plan.accepts(book,account,cardId)){
+     msg("Choisis deux comptes distincts en euros et conserve les comptes déjà synchronisés.");
+     chooseAccounts(grant,list,names);return;
+    }
+    async(()->{
+     Bank fresh=new Bank(getNoBackupFilesDir(),vault);
+     bank.verify();
+     fresh.config=new org.json.JSONObject().put("paired",bank.config.optBoolean("paired")).put("token",bank.config.getString("token")).put("session",grant.getString("session"))
+      .put("uid",a.getString("uid")).put("identity",account).put("index",i);
+     if(card!=null)fresh.config.put("cardUid",card.getString("uid")).put("cardIdentity",cardId).put("cardIndex",j);
+     fresh.save();return ()->{bank=fresh;scheduleDaily();refresh();};
+    });
+   }).setNegativeButton("Retour",(dialog,n)->chooseAccounts(grant,list,names)).show();
+  }).setNegativeButton("Annuler",null).show();
+ }
  void settings(){
-  new AlertDialog.Builder(this,dark?android.R.style.Theme_Material_Dialog_Alert:android.R.style.Theme_Material_Light_Dialog_Alert).setTitle("CAP Privé   •   0.4.1").setItems(new String[]{"Budget permanent",bank.ready()?"État bancaire":"Connecter ma banque",dark?"Mode clair":"Mode sombre","Sauvegarder","Restaurer","Déconnecter la banque","Effacer le carnet"},(d,i)->{
+  new AlertDialog.Builder(this,dark?android.R.style.Theme_Material_Dialog_Alert:android.R.style.Theme_Material_Light_Dialog_Alert).setTitle("CAP Privé   •   0.5.0").setItems(new String[]{"Budget permanent",bank.ready()?"État bancaire":"Connecter ma banque",dark?"Mode clair":"Mode sombre","Sauvegarder","Restaurer","Déconnecter la banque","Effacer le carnet"},(d,i)->{
    if(i==0)finances();
    if(i==1){
     if(!bank.ready())connect();
-    else if(!hidden)new AlertDialog.Builder(this,dark?android.R.style.Theme_Material_Dialog_Alert:android.R.style.Theme_Material_Light_Dialog_Alert).setMessage(bank.status()+"\n"+bank.config.optString("report")).setPositiveButton("Actualiser",(a,x)->refresh()).setNegativeButton("Fermer",null).show();
+    else if(!hidden)new AlertDialog.Builder(this,dark?android.R.style.Theme_Material_Dialog_Alert:android.R.style.Theme_Material_Light_Dialog_Alert).setMessage(bank.status()+"\n"+bank.config.optString("report")).setNeutralButton("Comptes",(a,x)->connect()).setPositiveButton("Actualiser",(a,x)->refresh()).setNegativeButton("Fermer",null).show();
    }
    if(i==2){getPreferences(0).edit().putBoolean("nuit",!dark).apply();draw();}
    if(i==3){if(book.rows.isEmpty())msg("Carnet vide");else pick(2);}
