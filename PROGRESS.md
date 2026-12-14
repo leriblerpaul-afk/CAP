@@ -1,3 +1,10 @@
+# CAP Privé • 0.6.0 • 14 décembre 2026
+
+- Accueil centré sur le solde daté et les opérations connues. Simulation après carte sans écriture. Bilan avec deux barres interactives et anneau, détail des débits par source et des exclusions, signalement des chevauchements possibles, classement par boutons et nature distincte. Budget type sans calendrier, charges mensualisées, épargne possible, enveloppes, curseur loisirs. Projets accessibles depuis Accueil.
+- Widget Android sur les seules enveloppes, données du carnet chiffré, masquage via l’œil. Capture sur hôte de test Android 11 avec données fictives, 242 € restants sur 535 € comme sur l’accueil. Trois écrans, détail du calcul et grille de classement vérifiés en debug. Installation et démarrage release 0.5.0 vers 0.6.0 sur émulateur sans banque, certificat identique.
+- 114 contrôles JVM réussis et relais simulé à deux comptes OK. Compilation hors ligne sans lint. Aucun test sur banque réelle, écart individuel à rapprocher dans Bilan. Les libellés, identifiants, dates et cycles peuvent différer. Le détecteur ne garantit pas l’absence de doublons. À vérifier sur Samsung et sécuriser durablement la sauvegarde de la clé de signature.
+- SHA-256 CAP-0.6.0.apk e18ea71f95e3a05c426f6ff4929ca753b388afcebe4c94c863dc75fc72579e7d
+
 # CAP Privé • 0.5.0 • 14 décembre 2026
 
 - Double sélection, réautorisation depuis État bancaire, deux lectures paginées avant enregistrement du carnet, soldes séparés, contrôles des doublons et de l’historique mono-compte. Relais déployé inchangé.
