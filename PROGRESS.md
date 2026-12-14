@@ -1,3 +1,10 @@
+# CAP Privé • 0.4.1 • 14 décembre 2026
+
+- Budget permanent, conversion d’une opération existante en prévision, rapprochement des salaires et charges, crédit en attente exclu des revenus. Débits HOLD et PDNG signalés, annulations référencées, date d’achat conservée lors du débit et contrôle des disparitions.
+- 73 contrôles JVM réussis avec données synthétiques et relais simulé OK. APK release compilé hors ligne sans lint et certificat identique à 0.4.0. Pas de test Android de cette version ni de connexion réelle.
+- À vérifier sur Samsung après actualisation, présence des encours, traitement des références absentes et des variations de montant. Seul le compte choisi est synchronisé. Vérifier les rapprochements incertains et la sauvegarde durable de la clé de signature.
+- SHA-256 CAP-0.4.1.apk ff0d2a7b9947d4328e4f5e46e17e0370d03b972e78a7979e069a1a181e2c259c
+
 # CAP Privé • 0.4.0 • 14 décembre 2026
 
 - Défilement sans déclencheur bancaire, position par onglet, mois et filtre, classement rapide par toucher. Refonte des trois écrans, palette indigo et abricot, icônes vectorielles, transitions, boutons et regroupements par date.
