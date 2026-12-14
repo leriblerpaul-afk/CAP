@@ -183,10 +183,10 @@ public class Main extends Activity {
  }
  void home(List<Row> rows){
   Totals t=plan.totals;
-  LinearLayout hero=card("Disponible estimé   ›");
+  LinearLayout hero=card(plan.expected>0?"Budget prévisionnel   ›":"Disponible estimé   ›");
   hero.setBackground(new Palette(-1,0));hero.setMinimumHeight(dp(210));
   TextView caption=(TextView)hero.getChildAt(0);caption.setTextColor(0xffe6e1ff);caption.setTextSize(15);
-  TextView value=label(hero,plan.review>0?"À vérifier":t.income==0?"À compléter":cash(plan.available),37,Color.WHITE);
+  TextView value=label(hero,plan.review>0?"À vérifier":t.income==0&&plan.expected==0?"À compléter":cash(plan.available),37,Color.WHITE);
   value.setPadding(dp(9),0,dp(68),dp(4));value.setLetterSpacing(-.035f);
   hero.addView(new View(this),new LinearLayout.LayoutParams(-1,dp(40),1));
   LinearLayout stats=box(true);stats.setBackgroundColor(0);hero.addView(stats);
@@ -207,15 +207,23 @@ public class Main extends Activity {
   label(details,bank.status(),14,mint).setTypeface(Typeface.DEFAULT_BOLD);
   line.setOnClickListener(v->{if(!busy){if(bank.ready())refresh();else connect();}});
   icon(line,bank.ready()?8:13,bank.ready()?"Actualiser":"Connecter",line::performClick);
-  if(bank.config.has("last"))label(sync,"Carte différée · détail à vérifier",13,gold).setOnClickListener(v->settings());
+  if(bank.config.has("last")||plan.pendingMonth>0||bank.ready()){
+   int n=bank.config.optInt("waiting",-1);
+   String status=n<0?"En attente · actualiser pour vérifier":n==0?"Aucun débit en attente transmis":n+" débit(s) en attente transmis";
+   label(sync,status+"   ›",14,mint).setOnClickListener(v->pendingDetails());
+   if(plan.pendingMonth>0)label(sync,"Déjà inclus ce mois   "+cash(plan.pendingMonth),14,gold);
+  }
+  if(plan.expected>0&&plan.review==0)label(body,"Dont "+cash(plan.expected)+" de revenus encore prévus",14,gold);
+
   if(book.rows.isEmpty()&&!bank.ready()){
    LinearLayout start=card("Bienvenue à bord");
    info(start,"Chaque euro a une destination.");
-   primary(btn(start,"Configurer mon mois   →",this::setup));
+   primary(btn(start,"Configurer mon budget   →",this::setup));
   }else{
    if(plan.review>0)btn(body,plan.review+" opération(s) à contrôler",()->openCategory("#"));
-   if(t.income==0)btn(body,"Saisir un revenu reçu",()->edit(null,0,"Revenus"));
-   if(plan.target==0)btn(body,"Préparer mon mois",this::finances);
+   if(!plan.hasIncomePlan&&book.rows.stream().noneMatch(r->r.kind==5||r.kind==6||r.kind==12||r.kind==7))
+    primary(btn(body,"Configurer mon budget permanent",this::setup));
+   else btn(body,"Revenus et charges fixes   ›",this::finances);
   }
   LinearLayout budgets=card("Mes budgets");
   String tip="";
@@ -364,37 +372,60 @@ public class Main extends Activity {
   }
   primary(btn(body,"＋   Créer un objectif",()->edit(null,8)));
  }
+ void pendingDetails(){
+  LinearLayout l=box(false);
+  info(l,"Les montants en attente ne sont pas forcément des achats par carte. Seul le compte sélectionné est synchronisé. Une absence de données ne signifie pas un encours nul.");
+  info(l,"Débits en attente inclus ce mois   "+cash(plan.pendingMonth));
+  info(l,"Si un achat manque, ajoutez uniquement cet achat en négatif. Lors du débit, vérifiez les rapprochements avant de valider un éventuel doublon.");
+  AlertDialog d=dialog("Débit différé",l,"Fermer",()->{});
+  if(!hidden)btn(l,"Ajouter un achat manquant",()->{d.dismiss();edit(null,1);});
+  for(Row x:book.rows)if(x.kind==1&&month.equals(YearMonth.from(x.date))&&x.amount<0)
+   btn(l,x.name+"   "+cash(-x.amount),()->{d.dismiss();edit(x,1);});
+  if(plan.review>0)btn(l,"Opérations à contrôler",()->{d.dismiss();openCategory("#");});
+ }
  void setup(){
   if(hidden)return;
-  LinearLayout l=box(false);EditText[] fields=new EditText[4];String[] names={"Salaire net","Loyer","Épargne mensuelle","Courses"};
-  for(int i=0;i<4;i++)fields[i]=field(l,names[i]+" (€)","");
-  info(l,"Facultatif • le salaire prévu n’est pas encore encaissé.");
-  dialog("Mon mois",l,"Valider",()->{
-   Book b=copy();int[] kinds={5,6,12,7};
-   for(int i=0;i<4;i++)if(!val(fields[i]).isEmpty())b.rows.add(new Row(kinds[i],month.atDay(1),names[i],cents(val(fields[i])),names[i]));
+  LinearLayout l=box(false);
+  String[] names={"Salaire net","Loyer","Épargne mensuelle","Courses","Électricité","Assurances","Transport","Abonnements"};
+  int[] kinds={5,6,12,7,6,6,6,6};
+  EditText[] fields=new EditText[names.length];
+  info(l,"Une seule saisie à partir de "+month.format(java.time.format.DateTimeFormatter.ofPattern("MMMM yyyy",Locale.FRANCE))+". Chaque montant se répète tous les mois. Laissez les champs inutiles vides.");
+  for(int i=0;i<fields.length;i++){
+   fields[i]=field(l,(i==3?"Budget courses":names[i])+" (€)","");
+   fields[i].setInputType(8194);
+  }
+  info(l,"Une ligne par prélèvement. Pour plusieurs abonnements, ajoutez-les séparément dans Revenus et charges fixes.");
+  dialog("Budget permanent",l,"Enregistrer",()->{
+   Book b=copy();
+   for(int i=0;i<fields.length;i++)if(!val(fields[i]).isEmpty()){
+    long n=cents(val(fields[i]));if(n==0)continue;
+    b.rows.add(new Row(kinds[i],month.atDay(1),names[i],n,names[i]));
+   }
    commit(b);
   });
  }
  void finances(){
   LinearLayout l=box(false);
-  info(l,"Revenus prévus   "+cash(plan.salary)+"\nRevenus reçus   "+cash(plan.totals.income)+"\nCharges à couvrir   "+cash(plan.remaining)+"\nMarge prévue avant épargne   "+cash(plan.forecast)+"\nEncours tous mois   "+cash(plan.totals.pending));
-  info(l,"Disponible = revenus reçus − dépenses − charges restantes − maximum entre épargne prévue et versée. Les données peuvent être incomplètes.");
+  info(l,"Revenus récurrents   "+cash(plan.salary)+"\nReçus   "+cash(plan.totals.income)+"\nEncore prévus   "+cash(plan.expected)+"\nCharges fixes   "+cash(plan.charges)+"\nDont à couvrir   "+cash(plan.remaining)+"\nÉpargne prévue   "+cash(plan.target)+"\nEn attente inclus ce mois   "+cash(plan.pendingMonth));
+  info(l,"Le budget inclut les revenus prévus. Les crédits non identifiés réduisent la prévision restante par prudence. Les charges rapprochées ne sont déduites qu’une fois.");
+  info(l,"Les montants se répètent dès le mois indiqué. Touchez une ligne pour la modifier. Pour reprendre un prélèvement existant, ouvrez-le dans Dépenses.");
   Row last=null;
   for(Row r:book.rows)if(r.kind==10&&(last==null||!r.date.isBefore(last.date)))last=r;
   if(last!=null)info(l,"Solde constaté le "+last.date+"   "+cash(last.amount));
-  AlertDialog d=dialog("Mon mois",l,"Fermer",()->{});
+  AlertDialog d=dialog("Budget permanent",l,"Fermer",()->{});
   if(hidden)return;
+  if(book.rows.stream().noneMatch(r->r.kind==5||r.kind==6||r.kind==12||r.kind==7))primary(btn(l,"Configurer en une fois",()->{d.dismiss();setup();}));
   Set<String> suggested=new HashSet<>();
   for(Row x:book.rows)if(x.kind==0&&x.amount<0&&YearMonth.from(x.date).equals(month)&&
-    book.rows.stream().noneMatch(r->r.kind==6&&norm(x.name).contains(norm(r.name)))&&
+    book.rows.stream().noneMatch(r->r.kind==6&&Plan.matches(r,x))&&
     book.rows.stream().anyMatch(y->y.kind==0&&y.amount==x.amount&&norm(y.name).equals(norm(x.name))&&YearMonth.from(y.date).equals(month.minusMonths(1)))&&suggested.add(x.name)){
      btn(l,"Charge répétée ? "+x.name+"  "+cash(-x.amount),()->{d.dismiss();edit(null,6,x.name,money(-x.amount).replace(" €",""));});
      if(suggested.size()>=3)break;
   }
   for(int k:new int[]{5,6,7,12,9,10}){
-   btn(l,"＋  "+types[k],()->{d.dismiss();edit(null,k);});
+   btn(l,"＋  "+(k==5?"Revenu mensuel":k==6?"Charge fixe":types[k]),()->{d.dismiss();edit(null,k);});
    for(Row r:book.rows)if(r.kind==k&&k!=10){
-    TextView v=label(l,r.name+"    "+(k==9?r.cat:cash(r.amount))+(plan.due.contains(r)?"   • prévu":""),16,white);
+    TextView v=label(l,r.name+"    "+(k==9?r.cat:cash(r.amount))+(plan.due.contains(r)?"   • à couvrir":plan.covered.contains(r)?"   • rapproché":""),16,white);
     v.setOnClickListener(x->{d.dismiss();edit(r,k);});
    }
   }
@@ -471,6 +502,17 @@ public class Main extends Activity {
    if(learn.isChecked()&&!r.cat.contains("|"))Classifier.learn(b,r);
    if(type<5&&b.rows.stream().anyMatch(x->x!=r&&x.kind<5&&x.fingerprint().equals(r.fingerprint())))confirm("Opération semblable existante. Ajouter quand même ?",()->commit(b));else commit(b);
   });
+  if(old!=null&&k==0&&old.amount!=0&&!old.cat.startsWith("Remboursement")){
+   int recurring=old.amount>0?5:6;
+   if(book.rows.stream().noneMatch(x->x.kind==recurring&&(Plan.matches(x,old)||recurring==5&&Plan.salaryLabel(x.name)&&Plan.salaryLabel(old.name)))){
+    TextView repeat=btn(l,recurring==5?"Utiliser comme revenu mensuel":"Utiliser comme charge fixe",()->{});
+    repeat.setOnClickListener(v->{
+     if(busy)return;
+     Book b=copy();b.rows.add(new Row(recurring,old.date,old.name,Math.abs(old.amount),""));
+     d.dismiss();commit(b);
+    });
+   }
+  }
   if(divide!=null)divide.setOnClickListener(v->{
    d.dismiss();LinearLayout parts=box(false);
    EditText one=field(parts,"Première catégorie",old.cat.split("[|]")[0]);
@@ -596,7 +638,7 @@ public class Main extends Activity {
   });
  }
  void settings(){
-  new AlertDialog.Builder(this,dark?android.R.style.Theme_Material_Dialog_Alert:android.R.style.Theme_Material_Light_Dialog_Alert).setTitle("CAP Privé   •   0.4.0").setItems(new String[]{"Mon mois",bank.ready()?"État bancaire":"Connecter ma banque",dark?"Mode clair":"Mode sombre","Sauvegarder","Restaurer","Déconnecter la banque","Effacer le carnet"},(d,i)->{
+  new AlertDialog.Builder(this,dark?android.R.style.Theme_Material_Dialog_Alert:android.R.style.Theme_Material_Light_Dialog_Alert).setTitle("CAP Privé   •   0.4.1").setItems(new String[]{"Budget permanent",bank.ready()?"État bancaire":"Connecter ma banque",dark?"Mode clair":"Mode sombre","Sauvegarder","Restaurer","Déconnecter la banque","Effacer le carnet"},(d,i)->{
    if(i==0)finances();
    if(i==1){
     if(!bank.ready())connect();
