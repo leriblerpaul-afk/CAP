@@ -78,3 +78,6 @@ Cette demande remplace l’ancienne organisation. Conserver la palette et les fo
 
 ## Explication et cohérence des montants
 La première valeur de l’accueil est un solde bancaire daté ou une indication d’indisponibilité. Séparer le solde de départ, les flux du mois, les encours propres au cycle carte et la simulation. Permettre de retrouver les lignes retenues et exclues derrière chaque total, identifier les doublons potentiels et proposer une affectation directe avec mémorisation facultative.
+
+## 0.7 • Catégories et recettes
+Afficher toutes les catégories du mois sous le graphique, sans limite de trois. Améliorer les sous-menus, la recherche, la création de catégories et la distinction entre revenu et remboursement. Expliquer une vue Recettes vide, rendre les crédits exclus consultables avec leur motif et conserver la séparation entre simulation et flux réels.
