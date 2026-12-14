@@ -75,3 +75,6 @@ Cette demande remplace l’ancienne organisation. Conserver la palette et les fo
 - Bilan présente graphiquement les dépenses et recettes bancaires du mois, les catégories et l’historique.
 - Budget simule un mois type permanent, indépendant du calendrier et des écritures réelles. Les revenus, les charges et les enveloppes servent à estimer l’épargne possible et la marge de loisirs.
 - Le widget Android compare les dépenses du mois aux enveloppes théoriques. Il respecte le masquage des montants.
+
+## Explication et cohérence des montants
+La première valeur de l’accueil est un solde bancaire daté ou une indication d’indisponibilité. Séparer le solde de départ, les flux du mois, les encours propres au cycle carte et la simulation. Permettre de retrouver les lignes retenues et exclues derrière chaque total, identifier les doublons potentiels et proposer une affectation directe avec mémorisation facultative.
