@@ -146,7 +146,7 @@ public class Main extends Activity {
   root.setOnApplyWindowInsetsListener((v,i)->{v.setPadding(i.getSystemWindowInsetLeft(),i.getSystemWindowInsetTop(),i.getSystemWindowInsetRight(),i.getSystemWindowInsetBottom());return i;});
   LinearLayout head=box(true);root.addView(head);head.setBackgroundColor(bg);head.setGravity(16);head.setPadding(dp(16),dp(10),dp(16),dp(10));
   ImageView logo=new ImageView(this);logo.setImageDrawable(new Palette(9,Color.WHITE));logo.setPadding(dp(7),dp(7),dp(7),dp(7));skin(logo,0xff6553e2);head.addView(logo,dp(40),dp(40));
-  weight(label(head,projects?"Mes projets":tab==0?"CAP":tab==1?"Mon bilan":"Mois type",23,white));
+  weight(label(head,projects?"Mes projets":tab==0?"CAP Duo":tab==1?"Mon bilan":"Mois type",23,white));
   icon(head,hidden?4:3,hidden?"Afficher les montants":"Masquer les montants",()->{hidden=!hidden;getSharedPreferences("private",0).edit().putBoolean("mask",hidden).apply();draw();});
   icon(head,5,"Réglages",this::settings);
   ScrollView scroll=new ScrollView(this);viewport=scroll;root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
@@ -234,7 +234,17 @@ public class Main extends Activity {
    case "abonnements":return "📱";
    case "electricite":return "⚡";
    case "cadeaux":return "🎁";
-   default:return "💳";
+   case "salaire":return "💶";case "prime":return "⭐";case "aides":return "🤝";
+   case "vente":return "🏷️";case "interets":return "📈";case "cadeau recu":return "🎁";
+   case "energie":return "⚡";case "eau":return "💧";case "telephone":return "📱";
+   case "internet":return "🌐";case "entretien auto":return "🔧";case "recharge electrique":return "🔋";
+   case "peages":return "🛣️";case "stationnement":return "🅿️";case "animaux":return "🐾";
+   case "enfants":return "🧸";case "beaute":return "💇";case "vetements":return "👕";
+   case "maison":return "🛋️";case "travaux":return "🔨";case "formation":return "📚";
+   case "culture":return "🎭";case "jeux video":return "🎮";case "sorties":return "🎉";
+   case "dons":return "❤️";case "especes":return "💵";case "credit":return "🏦";
+   case "train":return "🚆";case "complements":return "🥤";case "assurances":return "🛡️";
+   case "impots":return "📄";case "frais bancaires":return "🏦";default:return "💳";
   }
  }
  String cardId(){return bank.config.optString("cardIdentity","");}
@@ -290,18 +300,23 @@ public class Main extends Activity {
   if(r.amount<0)actions.add("💳  Débit global déjà détaillé");
   actions.add("🔎  Écarter du total pour vérification");
   if(r.kind==13||r.kind==3||r.kind==4)actions.add("✅  Compter comme opération réelle");
-  selector("Nature de l’opération").setItems(actions.toArray(new String[0]),(d,i)->{
+  menu("Nature de l’opération",actions.toArray(new String[0]),i->{
    String a=actions.get(i);
    if(i==0){edit(r,r.kind);return;}
    if(i==1){retype(r,4,"Exclure ce transfert des recettes et dépenses ?");return;}
    if(a.startsWith("💳")){retype(r,3,"Les achats sont-ils déjà détaillés ? Le débit global sera exclu du total.");return;}
    if(a.startsWith("🔎")){retype(r,13,"Mettre cette ligne de côté sans la supprimer ?");return;}
    retype(r,cardRow(r,cardId())?2:0,"Confirmer que cette opération est réelle et n’est pas déjà comptée ?");
-  }).show();
+  });
  }
  void home(List<Row> rows){
   Totals t=actual;Row balance=null;
   for(Row x:rows)if(x.key.equals("bank-balance")&&bank.config.optBoolean("balance")){balance=x;break;}
+  if(book.rows.isEmpty()&&!bank.ready()){
+   LinearLayout welcome=card("👋  Bienvenue sur CAP Duo");
+   info(welcome,"Tu utilises déjà CAP ? Restaure ta sauvegarde avant de connecter la banque.");
+   primary(btn(welcome,"🔐  Restaurer mon carnet CAP",()->pick(3)));
+  }
   if(balance==null&&!bank.ready()&&!bank.config.has("last"))for(Row x:rows)if(x.kind==10&&!x.key.equals("bank-balance")){balance=x;break;}
   Row shown=balance;
   LinearLayout hero=card(balance==null?"Compte courant":(balance.key.equals("bank-balance")?"Compte courant":"Solde manuel")+" · "+balance.date.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM")));
@@ -311,7 +326,8 @@ public class Main extends Activity {
   amount.setPadding(dp(9),0,dp(72),0);amount.setLetterSpacing(-.04f);
   hero.addView(new View(this),new LinearLayout.LayoutParams(-1,dp(43),1));
   LinearLayout metrics=strip(hero);metric(metrics,"Recettes du mois",cash(t.income));metric(metrics,"Dépenses du mois",cash(t.out));
-  metrics.setOnClickListener(v->explainMonth());
+  metrics.getChildAt(0).setOnClickListener(v->openCategory("@in"));
+  metrics.getChildAt(1).setOnClickListener(v->openCategory("@out"));
   hero.setOnClickListener(v->go(1));
   LinearLayout shortcuts=strip(body);
   primary(btn(shortcuts,bank.ready()?"🔄  Actualiser":"🏦  Connecter",()->{if(bank.ready())refresh();else connect();}));
@@ -408,10 +424,7 @@ public class Main extends Activity {
   }
   TextView action=btn(l,add,()->{
    if(k!=7){templateLine(null,k,"");return;}
-   ArrayList<String> names=new ArrayList<>();
-   for(String n:Classifier.CHOICES)if(!n.equals("Revenus")&&!n.startsWith("Remboursement")&&!model.caps.containsKey(n))names.add(n);
-   names.add("Autre catégorie…");
-   selector("Quelle enveloppe ?").setItems(names.toArray(new String[0]),(d,i)->templateLine(null,7,i==names.size()-1?"":names.get(i))).show();
+   picker("🎯  Enveloppe",false,false,true,null,(name,unused)->templateLine(null,7,name));
   });
   if(k==5)accent(action,0xff9ef4d4,0xff6edac6,0xff15353f);
   else if(k==6)accent(action,0xffffdfb4,0xffffbc96,0xff502447);
@@ -451,6 +464,8 @@ public class Main extends Activity {
   if(selected.isEmpty())return true;
   if(selected.equals("#"))return r.kind==13;
   if(selected.equals("@risk"))return flagged.contains(r);
+  if(selected.equals("@credits"))return !creditReason(r).isEmpty();
+  if(selected.startsWith("@inc/"))return income(r)&&selected.substring(5).equals(incomeLabel(r));
   if(selected.startsWith("@src"))return selected.equals("@src"+source(r,cardId()));
   if(selected.startsWith("@skip"))return selected.equals("@skip"+omitted(r));
   if(!expense(r)&&!income(r))return false;
@@ -458,6 +473,43 @@ public class Main extends Activity {
   if(selected.equals("@in"))return income;
   if(selected.equals("@out"))return !income;
   return (selected.equals(Classifier.UNKNOWN)||!income)&&allocation(r).containsKey(selected);
+ }
+ void graph(LinearLayout l,Map<String,Long> by,boolean receipts){
+  if(by.isEmpty()){label(l,receipts?"Aucune recette comptabilisée.":"Aucune dépense enregistrée ce mois.",14,gold);return;}
+  List<String> names=categories(by);
+  long total=0;ArrayList<Long> parts=new ArrayList<>();
+  for(String name:names)if(by.get(name)>0){parts.add(by.get(name));total+=by.get(name);}
+  if(!hidden&&total>0){
+   FrameLayout ring=new FrameLayout(this);l.addView(ring,-1,dp(170));
+   ring.addView(new Art(this,1,1,parts));
+   TextView count=new TextView(this);count.setText(Integer.toString(parts.size())+"\n"+(parts.size()==1?"catégorie":"catégories"));count.setGravity(17);count.setTextSize(15);count.setTextColor(white);count.setTypeface(Typeface.DEFAULT_BOLD);ring.addView(count);
+  }
+  int i=0;
+  for(String name:names){
+   long value=by.get(name);LinearLayout line=strip(l);line.setMinimumHeight(dp(52));
+   label(line,"●",15,value>0?Art.shade(i++):gold).setPadding(dp(4),0,dp(4),0);
+   weight(label(line,emoji(name)+"  "+name,15,white));
+   if(!hidden&&value>0){
+    double part=100d*value/total;
+    label(line,part<.1?"< 0,1 %":String.format(Locale.FRANCE,"%.1f %%",part),13,gold).setPadding(0,0,0,0);
+   }
+   label(line,cash(value)+"  ›",15,mint).setTypeface(Typeface.DEFAULT_BOLD);
+   line.setOnClickListener(v->openCategory(receipts?"@inc/"+name:name));
+  }
+  if(parts.size()<names.size())label(l,"Les montants nuls ou remboursés restent dans la liste. Les parts portent sur les montants positifs.",13,gold);
+ }
+ void creditPanel(LinearLayout l,boolean expanded){
+  Credits c=new Credits(book,month);
+  if(expanded)graph(l,c.by,true);
+  if(c.excluded>0)accent(btn(l,"🔎  "+c.excluded+" crédit(s) hors recettes"+(c.review>0?" · "+c.review+" à vérifier":""),()->openCategory("@credits")),0xffffe0b0,0xffffbd91,0xff482445);
+  if(c.by.isEmpty()){
+   label(l,c.excluded==0?"Aucun crédit trouvé pour ce mois.":"Aucun de ces crédits ne compte dans les recettes.",14,gold);
+   if(c.latest!=null)btn(l,"📆  Dernières recettes · "+c.latest.format(java.time.format.DateTimeFormatter.ofPattern("MMMM yyyy",Locale.FRANCE)),()->{month=c.latest;openCategory("@in");});
+   if(expanded){
+    info(l,"Le salaire du budget type est fictif. Vérifie le mois de réception et la synchronisation du compte courant.");
+    if(bank.ready())primary(btn(l,"🔄  Actualiser la banque",this::refresh));
+   }
+  }
  }
  void expenses(List<Row> rows){
   Totals t=actual;
@@ -471,36 +523,26 @@ public class Main extends Activity {
    primary(btn(flow,"🔍  D’où vient ce total ?",this::explainMonth));
    if(review>0||!flagged.isEmpty())label(flow,"Provisoire · opérations à vérifier",14,coral);
    if(!flagged.isEmpty())btn(flow,"⚠️  Voir les chevauchements possibles",()->openCategory("@risk"));
-   LinearLayout l=card("🍩  Où va mon argent ?");
-   if(t.by.isEmpty())label(l,"Aucune dépense enregistrée ce mois.",14,gold);
-   long previous=book.totals(month.minusMonths(1)).out;
-   if(previous!=0)info(l,"Mois précédent   "+cash(previous)+"  •  données partielles");
-   if(!hidden&&!t.by.isEmpty()){
-    List<String> cats=new ArrayList<>(t.by.keySet());cats.removeIf(k->t.by.get(k)<=0);
-    cats.sort((a,b)->Long.compare(t.by.get(b),t.by.get(a)));
-    if(!cats.isEmpty()){
-     LinearLayout chart=box(true);l.addView(chart);chart.setGravity(16);
-     ArrayList<Long> amounts=new ArrayList<>();for(String cat:cats)amounts.add(t.by.get(cat));
-     chart.addView(new Art(this,1,1,amounts),new LinearLayout.LayoutParams(0,dp(125),.38f));
-     LinearLayout legend=box(false);chart.addView(legend,new LinearLayout.LayoutParams(0,-2,.62f));
-     for(int i=0;i<Math.min(3,cats.size());i++){
-      String name=cats.get(i);LinearLayout line=box(true);legend.addView(line);line.setGravity(16);
-      label(line,"●",14,Art.colors[i]).setPadding(dp(4),0,dp(3),0);
-      TextView v=label(line,name,14,white);weight(v);v.setPadding(dp(3),dp(9),0,dp(9));
-      label(line,cash(t.by.get(name)),14,gold);line.setOnClickListener(x->openCategory(name));
-     }
-    }
-   }
-   if(!t.by.isEmpty())btn(l,"Toutes les catégories   ›",()->{
-    String[] choices=t.by.keySet().toArray(new String[0]);
-    new AlertDialog.Builder(this).setTitle("Catégories").setItems(choices,(d,i)->openCategory(choices[i])).show();
+   creditPanel(flow,false);
+   LinearLayout l=card("🍩  Toutes mes dépenses");
+   if(t.by.size()>4)btn(l,"↓  Aller aux opérations",()->{
+    int y=l.getBottom();if(android.animation.ValueAnimator.areAnimatorsEnabled())viewport.smoothScrollTo(0,y);else viewport.scrollTo(0,y);
    });
+   graph(l,t.by,false);
    long unknown=rows.stream().filter(r->(income(r)||expense(r))&&Classifier.UNKNOWN.equals(r.cat)&&month.equals(YearMonth.from(r.date))).count();
    if(unknown>0)accent(btn(flow,"🏷️  Classer "+unknown+" opération(s)",()->openCategory(Classifier.UNKNOWN)),0xffffdcac,0xffffb489,0xff402149);
    if(review>0)btn(body,"À contrôler   ·   "+review,()->openCategory("#"));
   }else{
    btn(body,"‹   Toutes les opérations",()->openCategory(""));
-   if(selected.equals("@risk")){
+   if(selected.equals("@credits")){
+    label(body,"Crédits hors recettes",21,white);
+    info(body,"Un remboursement réduit les dépenses. Les virements internes et crédits en attente ne sont pas des revenus encaissés.");
+    btn(body,"💰  Revenir aux recettes",()->openCategory("@in"));
+   }else if(selected.startsWith("@inc/")){
+    String key=selected.substring(5);
+    label(body,key+"   "+cash(new Credits(book,month).by.getOrDefault(key,0L)),21,white);
+    btn(body,"💰  Toutes les recettes",()->openCategory("@in"));
+   }else if(selected.equals("@risk")){
     label(body,"Déjà inclus dans le total",18,white);
     info(body,"Ces lignes méritent une vérification. Touche leur nom pour écarter un doublon ou signaler un débit global.");
    }else if(selected.matches("@src[0-5]")||selected.matches("@skip[0-4]")){
@@ -510,6 +552,7 @@ public class Main extends Activity {
     btn(body,"🔍  Détail du calcul",this::explainMonth);
    }else if(selected.equals("@in")||selected.equals("@out")){
     boolean income=selected.equals("@in");
+    if(income)creditPanel(card("💰  Origine des recettes"),true);
     if(!income)btn(body,"🔍  Détail du calcul",this::explainMonth);
     label(body,(income?"💰  Recettes    ":"🧾  Dépenses nettes    ")+cash(income?t.income:t.out),21,white);
    }else if(!selected.equals("#")&&!selected.equals(Classifier.UNKNOWN)){
@@ -545,6 +588,7 @@ public class Main extends Activity {
    String category=r.cat.contains("|")?"Répartie":r.cat;
    int bucket=source(r,cardId()),skip=omitted(r);
    String origin=skip>=0?OMITTED[skip]+" · exclu":bucket>=0?SOURCES[bucket]:"Recette";
+   if(selected.equals("@credits"))origin=creditReason(r);
    label(text,origin,13,gold).setPadding(dp(8),0,0,dp(5));
    if((r.budget()||r.kind==13)&&!r.cat.contains("|")){
     boolean unknownTag=Classifier.UNKNOWN.equals(r.cat)||r.cat.isEmpty();
@@ -554,48 +598,100 @@ public class Main extends Activity {
    }
    long amount=r.kind==11?-r.amount:r.amount;
    label(line,cash(amount),15,amount>0?(dark?0xff6ae5cc:0xff007465):white).setTypeface(Typeface.DEFAULT_BOLD);
+   if(r.kind==13&&r.amount>0&&!hidden){
+    if(!cardRow(r,cardId())&&!r.cat.startsWith("Remboursement")&&!r.date.isAfter(LocalDate.now()))primary(btn(l,"✓  Confirmer ce revenu",()->retype(r,0,"Virement reçu sur le compte courant, non compté ailleurs ? Vérifie le montant et la date avant de confirmer.")));
+    btn(l,"↔  Vérifier la nature",()->chooseType(r));
+   }
    if(r.cat.contains("|")&&!hidden)allocation(r).forEach((c,a)->info(l,c+"   "+cash(a)));
    if(r.batch.startsWith("date:")&&!r.batch.substring(5).equals(r.date.toString()))info(l,"Comptabilisé le "+r.batch.substring(5));
    l.setOnClickListener(v->{if(r.kind<5||r.kind==13)chooseType(r);else edit(r,r.kind);});
   }
-  if(count==0){
+  if(count==0&&(!selected.equals("@in")||!query.isEmpty())){
    label(body,"Aucune opération",19,white);
    info(body,"Choisissez un autre mois ou ajoutez vos premières dépenses.");
    if(!bank.ready())btn(body,"Connecter ma banque   →",this::connect);
   }
   if(count>limit)btn(body,"Voir la suite",()->{limit+=60;draw();});
  }
+ interface Choice{void pick(String name,boolean remember);}
+ void picker(String title,boolean credit,boolean refundMode,boolean envelope,Row old,Choice done){
+  Dialog sheet=new Dialog(this);
+  sheet.requestWindowFeature(Window.FEATURE_NO_TITLE);
+  Window window=sheet.getWindow();
+  window.addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+  window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+  window.setGravity(Gravity.BOTTOM);
+  window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE|WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
+  LinearLayout root=box(false);skin(root,panel);root.setPadding(dp(13),dp(10),dp(13),dp(20));
+  LinearLayout head=strip(root);weight(label(head,title,20,white));
+  TextView close=btn(head,"✕",sheet::dismiss);close.setLayoutParams(new LinearLayout.LayoutParams(dp(48),dp(48)));close.setContentDescription("Fermer");
+  if(old!=null){
+   TextView h=label(root,old.name+"   ·   "+cash(old.amount),15,gold);h.setMaxLines(2);
+   if(old.kind==13)label(root,"Hors total jusqu’à validation de la nature.",14,coral);
+  }
+  CheckBox learn=new CheckBox(this);
+  if(old!=null&&Classifier.learnable(Classifier.merchant(old.name))){
+   learn.setTextColor(white);learn.setButtonTintList(android.content.res.ColorStateList.valueOf(mint));
+   long matching=book.rows.stream().filter(r->r!=old&&(r.budget()||r.kind==13)&&r.cat.equals(Classifier.UNKNOWN)&&Long.signum(old.amount)==Long.signum(r.amount)&&Classifier.merchant(r.name).equals(Classifier.merchant(old.name))).count();
+   learn.setText("Mémoriser ce libellé"+(matching>0?" et classer "+matching+" autre(s) ligne(s)":""));learn.setMinHeight(dp(44));root.addView(learn);
+  }
+  if(credit&&refundMode){
+   LinearLayout switches=strip(root);
+   TextView in=btn(switches,"💰  Recette",()->{sheet.dismiss();picker(title,true,false,false,old,done);});
+   TextView refund=btn(switches,"↩  Remboursé",()->{});primary(refund);
+  }else if(credit){
+   LinearLayout switches=strip(root);
+   primary(btn(switches,"💰  Recette",()->{}));
+   btn(switches,"↩  Remboursé",()->{sheet.dismiss();picker(title,true,true,false,old,done);});
+  }
+  if(refundMode)label(root,"Choisis la dépense à réduire.",14,gold);
+  EditText search=field(root,"🔍  Rechercher ou créer","");
+  ScrollView scroll=new ScrollView(this);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+  LinearLayout grid=box(false);scroll.addView(grid);
+  List<String> options=Classifier.options(book,credit&&!refundMode);
+  if(envelope)options.removeIf(model.caps::containsKey);
+  String prefix=refundMode?"Remboursement ":"";
+  Runnable render=()->{
+   grid.removeAllViews();scroll.scrollTo(0,0);
+   String key=norm(val(search));int n=0;LinearLayout line=null;
+   for(String item:options){
+    if(!norm(item).contains(key))continue;
+    if(n++%2==0)line=strip(grid);
+    boolean current=old!=null&&old.cat.equals(prefix+item);
+    TextView tile=btn(line,(current?"✓  ":emoji(item)+"  ")+item,()->{sheet.dismiss();done.pick(prefix+item,learn.isChecked());});
+    tile.setMinHeight(dp(56));tile.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+    if(current)primary(tile);
+    else if(model.caps.containsKey(item))accent(tile,dark?0xff184644:0xffe6faf5,dark?0xff204e53:0xffb6efde,green);
+   }
+   if(options.stream().noneMatch(x->norm(x).equals(key))){
+    String value=val(search);
+    primary(btn(grid,key.isEmpty()?"＋  Créer une catégorie":"＋  Créer « "+value+" »",()->{
+     if(key.isEmpty()){search.requestFocus();getSystemService(android.view.inputmethod.InputMethodManager.class).showSoftInput(search,0);return;}
+     try{
+      String name=Classifier.custom(value);
+      if(envelope&&model.caps.keySet().stream().anyMatch(x->norm(x).equals(norm(name)))){msg("Cette enveloppe existe déjà.");return;}
+      sheet.dismiss();done.pick(prefix+name,learn.isChecked());
+     }catch(IllegalArgumentException ex){msg("Choisis un nom simple de 100 caractères maximum.");}
+    }));
+   }
+   if(old!=null)btn(grid,old.amount<0?"✂  Répartir ou modifier":"✏️  Modifier les détails",()->{sheet.dismiss();edit(old,old.kind);});
+  };
+  search.addTextChangedListener(new android.text.TextWatcher(){
+   public void beforeTextChanged(CharSequence s,int a,int b,int c){}
+   public void onTextChanged(CharSequence s,int a,int b,int c){}
+   public void afterTextChanged(android.text.Editable s){render.run();}
+  });
+  render.run();sheet.setContentView(root);sheet.show();
+  window.setLayout(-1,(int)(getResources().getDisplayMetrics().heightPixels*.85f));
+ }
  void assign(Row old){
   if(hidden||busy)return;
-  LinkedHashSet<String> options=new LinkedHashSet<>(model.caps.keySet());
-  for(String name:Classifier.CHOICES)if(!name.startsWith("Remboursement")&&!name.equals("Revenus"))options.add(name);
-  LinearLayout l=box(false);
-  label(l,old.name+"   "+cash(old.amount),16,white);
-  CheckBox remember=new CheckBox(this);remember.setButtonTintList(android.content.res.ColorStateList.valueOf(mint));remember.setTextColor(white);
-  String merchant=Classifier.merchant(old.name);
-  boolean learnable=Classifier.learnable(merchant);
-  long others=book.rows.stream().filter(x->x!=old&&(x.budget()||x.kind==13)&&Classifier.UNKNOWN.equals(x.cat)&&Long.signum(x.amount)==Long.signum(old.amount)&&merchant.equals(Classifier.merchant(x.name))).count();
-  remember.setText("Mémoriser ce libellé"+(others>0?" et classer "+others+" autre(s) ligne(s)":""));
-  if(learnable)l.addView(remember);
-  AlertDialog d=dialog(old.amount>0?"Recette ou remboursement ?":"🏷️  Choisis une catégorie",l,"Fermer",()->{});
-  if(old.kind==13)label(l,"Hors total jusqu’à validation de sa nature.",14,coral);
-  if(old.amount>0){
-   primary(btn(l,"💰  Revenu",()->applyCategory(d,old,"Revenus",remember.isChecked())));
-   label(l,"Ou remboursement à déduire de…",15,white);
-  }
-  LinearLayout line=null;int n=0;
-  for(String name:options){
-   if(n++%2==0)line=strip(l);
-   TextView chip=btn(line,emoji(name)+"  "+name,()->applyCategory(d,old,(old.amount>0?"Remboursement ":"")+name,remember.isChecked()));
-   if(old.cat.equals(name)||old.cat.equals("Remboursement "+name))primary(chip);
-  }
-  btn(l,"✏️  Autre catégorie ou répartition",()->{d.dismiss();edit(old,old.kind);});
- }
- void applyCategory(AlertDialog d,Row old,String category,boolean remember){
-  if(category.length()>128){msg("Nom de catégorie trop long.");return;}
-  Book next=copy();Row r=new Row(old.kind,old.date,old.name,old.amount,category);
-  r.batch=old.batch;r.key=old.key;next.rows.set(next.rows.indexOf(old),r);
-  if(remember)Classifier.learn(next,r);d.dismiss();commit(next);
+  picker("🏷️  Catégorie",old.amount>0,old.amount>0&&old.cat.startsWith("Remboursement"),false,old,(category,remember)->{
+   if(category.length()>128){msg("Nom de catégorie trop long.");return;}
+   Book next=copy();Row r=new Row(old.kind,old.date,old.name,old.amount,category);
+   r.batch=old.batch;r.key=old.key;next.rows.set(next.rows.indexOf(old),r);
+   if(remember)Classifier.learn(next,r);commit(next);
+  });
  }
  long saved(Row goal){
   long s=0;for(Row r:book.rows)if((r.kind==11||r.kind==14)&&r.cat.equals(goal.name))s+=r.amount;return s;
@@ -710,8 +806,10 @@ public class Main extends Activity {
   EditText date=field(l,"AAAA-MM-JJ",(old==null?def:old.date).toString());
   EditText cat=field(l,"Catégorie",old!=null?old.cat:preset.length>0?preset[0]:"");
   if(k<5||k==13||k==7||k==9){
-   String[] choices=Classifier.CHOICES;
-   btn(l,"Choisir une catégorie",()->new AlertDialog.Builder(this).setItems(choices,(a,i)->{if(k==7)name.setText(choices[i]);else cat.setText(choices[i]);}).show());
+   btn(l,"🏷️  Choisir une catégorie",()->{
+    boolean receipt=k!=7&&k!=9&&!val(amount).isEmpty()&&!val(amount).startsWith("-");
+    picker("Catégorie",receipt,receipt&&val(cat).startsWith("Remboursement"),false,null,(value,unused)->{if(k==7)name.setText(value);else cat.setText(value);});
+   });
   }
   if(k==11||k==14||k==15)cat.setEnabled(false);
   if(k==8||k==12||k==6||k==5||k==10)cat.setVisibility(View.GONE);
@@ -758,8 +856,10 @@ public class Main extends Activity {
   if(divide!=null)divide.setOnClickListener(v->{
    d.dismiss();LinearLayout parts=box(false);
    EditText one=field(parts,"Première catégorie",old.cat.split("[|]")[0]);
+   btn(parts,"🏷️  Choisir la première",()->picker("Première catégorie",false,false,false,null,(value,unused)->one.setText(value)));
    EditText first=field(parts,"Montant positif en €","");
    EditText two=field(parts,"Catégorie du reste","");
+   btn(parts,"🏷️  Choisir la seconde",()->picker("Seconde catégorie",false,false,false,null,(value,unused)->two.setText(value)));
    dialog("Répartir "+cash(-old.amount),parts,"Valider",()->{
     Book next=copy();String text=split(old,val(one),cents(val(first)),val(two));
     Row replacement=new Row(old.kind,old.date,old.name,old.amount,text);
@@ -775,7 +875,7 @@ public class Main extends Activity {
  boolean linked(Row r){return book.rows.stream().anyMatch(x->(x.kind==11||x.kind==14||x.kind==15)&&x.cat.equals(r.name));}
  void chooseImport(){
   if(hidden){msg("Réaffichez les montants pour importer.");return;}
-  new AlertDialog.Builder(this,dark?android.R.style.Theme_Material_Dialog_Alert:android.R.style.Theme_Material_Light_Dialog_Alert).setTitle("CSV, ODS ou XLSX • montants signés").setItems(new String[]{"Compte courant","Encours carte","Détail carte réglé"},(d,i)->{mode=i;pick(1);}).show();
+  menu("Importer un relevé",new String[]{"🏦  Compte courant","💳  Encours carte","🧾  Achats carte déjà réglés"},i->{mode=i;pick(1);});
  }
  void pick(int code){
   Intent i=new Intent(code==2?Intent.ACTION_CREATE_DOCUMENT:Intent.ACTION_OPEN_DOCUMENT).setType(code==2?"application/octet-stream":"*/*").addCategory(Intent.CATEGORY_OPENABLE);
@@ -909,8 +1009,26 @@ public class Main extends Activity {
    }).setNegativeButton("Retour",(dialog,n)->chooseAccounts(grant,list,names)).show();
   }).setNegativeButton("Annuler",null).show();
  }
+ void menu(String title,String[] names,java.util.function.IntConsumer action){
+  Dialog sheet=new Dialog(this);
+  sheet.requestWindowFeature(Window.FEATURE_NO_TITLE);
+  Window window=sheet.getWindow();
+  window.addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+  window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));window.setGravity(Gravity.BOTTOM);
+  LinearLayout root=box(false);skin(root,panel);root.setPadding(dp(16),dp(10),dp(16),dp(20));
+  LinearLayout head=strip(root);weight(label(head,title,19,white));
+  btn(head,"✕",sheet::dismiss).setLayoutParams(new LinearLayout.LayoutParams(dp(48),dp(48)));
+  ScrollView scroll=new ScrollView(this);LinearLayout list=box(false);scroll.addView(list);root.addView(scroll);
+  for(int i=0;i<names.length;i++){
+   int index=i;
+   TextView button=btn(list,names[i]+"    ›",()->{sheet.dismiss();action.accept(index);});
+   button.setGravity(19);button.setMinHeight(dp(54));button.setPadding(dp(16),dp(10),dp(12),dp(10));button.setTextSize(16);
+   if(names[i].startsWith("🗑")||names[i].startsWith("🔌")){button.setTextColor(coral);skin(button,panel);}
+  }
+  sheet.setContentView(root);sheet.show();window.setLayout(-1,-2);
+ }
  void settings(){
-  new AlertDialog.Builder(this,dark?android.R.style.Theme_Material_Dialog_Alert:android.R.style.Theme_Material_Light_Dialog_Alert).setTitle("CAP Privé   •   0.6.0").setItems(new String[]{"Règles et soldes",bank.ready()?"État bancaire":"Connecter ma banque",dark?"Mode clair":"Mode sombre","Sauvegarder","Restaurer","Déconnecter la banque","Effacer le carnet"},(d,i)->{
+  menu("CAP Duo   •   0.7.0",new String[]{"🧭  Règles et soldes",bank.ready()?"🏦  État bancaire":"🏦  Connecter ma banque",dark?"☀️  Mode clair":"🌙  Mode sombre","🔐  Sauvegarder","📥  Restaurer","🔌  Déconnecter la banque","🗑️  Effacer le carnet"},i->{
    if(i==0)tools();
    if(i==1){
     if(!bank.ready())connect();
@@ -924,7 +1042,7 @@ public class Main extends Activity {
     bank.clear();getSystemService(android.app.job.JobScheduler.class).cancel(72);return this::draw;
    }));
    if(i==6){if(bank.config.has("session"))msg("Déconnectez la banque avant effacement.");else confirm("Effacer définitivement les données locales ?",()->{bank.clear();commit(new Book());});}
-  }).show();
+  });
  }
  void password(int code,Uri uri){
   LinearLayout l=box(false);EditText p=field(l,"12 caractères minimum","");p.setInputType(129);
