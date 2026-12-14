@@ -57,3 +57,11 @@ Actualiser la banque puis toucher la ligne des débits en attente. Elle indique 
 Installer la mise à jour sans désinstaller. Dans Réglages → État bancaire → Comptes, choisir sa caisse puis autoriser les deux comptes dans le parcours bancaire officiel. De retour dans CAP, sélectionner d’abord le compte courant puis l’encours carte. Conserver cet ordre à chaque renouvellement. Le jeton CAP enregistré est réutilisé. Si la session est expirée, passer par Connecter ma banque.
 
 L’actualisation lit les deux sources avant d’enregistrer le carnet. Le solde comptable carte est indiqué séparément si fourni. Il ne s’ajoute pas aux dépenses. Vérifier dans Ma Banque les achats effectivement transmis, le montant de l’encours et le traitement du débit mensuel. Les crédits carte, doublons possibles et débits globaux reconnus restent à contrôler. Une erreur de lecture d’une source interrompt la mise à jour des deux.
+
+## Comprendre un écart
+
+Dans Bilan, toucher « D’où vient ce total ? ». Les dépenses nettes incluent les débits du mois par origine, y compris les débits en attente retenus, moins les remboursements identifiés. La date d’achat est utilisée si disponible. Chaque sous-total ouvre ses opérations. Les lignes exclues sont indiquées en nombre. Le cycle de carte peut couvrir deux mois et certaines opérations peuvent manquer.
+
+Toucher le bouton de catégorie sous un commerce pour changer son classement. Toucher le nom pour traiter un transfert, un doublon possible ou un débit global. Exclure le débit global uniquement lorsque les achats correspondants sont déjà détaillés. Le contrôle automatique ne garantit pas la détection de tous les doublons.
+
+Dans Accueil, la simulation après carte part du solde affiché. Indiquer uniquement la somme encore à prélever et non déduite du solde. Ce scénario n’enregistre aucune opération.
