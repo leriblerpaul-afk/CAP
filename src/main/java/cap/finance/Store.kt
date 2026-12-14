@@ -41,7 +41,7 @@ sealed interface Sheet {
     data class Banks(val names: List<String>, val fresh: Bank) : Sheet
     data class Accounts(val grant: JSONObject, val names: List<String>, val current: Int = -1) : Sheet
     data class Password(val backup: Boolean, val uri: Uri) : Sheet
-    data class Import(val statement: Statement, val rows: List<Book.Row>) : Sheet
+    data class Import(val errors: Int, val skipped: Int, val rows: List<Book.Row>) : Sheet
     data object ImportChoice : Sheet
 }
 
@@ -336,7 +336,7 @@ class Store(app: Application) : AndroidViewModel(app) {
             val st = Statement()
             val rows = st.read(read(uri), book, mode)
             if (rows.size > 500) return@async { msg("Découpe le relevé en lots de 500 lignes maximum.") }
-            ({ sheet = Sheet.Import(st, rows) })
+            ({ sheet = Sheet.Import(st.errors, st.skipped, rows) })
         }
     }
 

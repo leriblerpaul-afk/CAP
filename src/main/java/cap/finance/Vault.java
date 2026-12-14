@@ -7,7 +7,7 @@ import java.security.*;
 import javax.crypto.*;
 import java.util.*;
 
-final class Vault {
+public final class Vault {
  final AtomicFile file;
  final SecretKey key;
  Vault(File dir)throws Exception{

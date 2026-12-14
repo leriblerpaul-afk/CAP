@@ -10,7 +10,7 @@ import java.nio.charset.StandardCharsets;
 import org.json.*;
 import static cap.finance.Book.*;
 
-final class Bank {
+public final class Bank {
  final Vault vault;
  final AtomicFile file;
  JSONObject config;

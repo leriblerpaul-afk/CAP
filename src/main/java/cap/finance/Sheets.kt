@@ -633,7 +633,7 @@ private fun ImportSheet(store: Store, s: Sheet.Import) {
     val same = remember { s.rows.map { !seen.add(it.fingerprint()) } }
     val checked = remember { mutableStateListOf(*same.map { !it }.toTypedArray()) }
     BottomSheet({ store.sheet = null }, "Contrôle avant import") {
-        Muted("${s.rows.size} détectées · ${same.count { it }} similaires · ${s.statement.errors} erreurs · ${s.statement.skipped} ignorées")
+        Muted("${s.rows.size} détectées · ${same.count { it }} similaires · ${s.errors} erreurs · ${s.skipped} ignorées")
         Muted("Les lignes semblables à l’existant sont décochées. Vérifie les signes.")
         Spacer(Modifier.height(8.dp))
         s.rows.forEachIndexed { i, r ->
