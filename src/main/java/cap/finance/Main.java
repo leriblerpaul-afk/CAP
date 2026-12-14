@@ -42,10 +42,16 @@ public class Main extends Activity {
  }
  public void onCreate(android.os.Bundle state){
   super.onCreate(state);
+  if(state!=null){
+   tab=state.getInt("tab");hidden=state.getBoolean("hidden");month=YearMonth.parse(state.getString("month",month.toString()));
+   offsets.put(tab+"/"+month+"//",state.getInt("pos"));
+  }
   getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
   TextView loading=new TextView(this);loading.setText("   CAP   •   Ouverture du coffre…");loading.setGravity(17);setContentView(loading);
   async(()->{
-   try{vault=new Vault(getNoBackupFilesDir());book=vault.load();bank=new Bank(getNoBackupFilesDir(),vault);return ()->{draw();if(getIntent().getData()!=null)callback(getIntent());else if(bank.ready()){scheduleDaily();if(System.currentTimeMillis()-bank.config.optLong("last")>21600000L)refresh();}};}
+   try{vault=new Vault(getNoBackupFilesDir());book=vault.load();
+    if(Classifier.fill(book)>0)try{vault.save(book);}catch(Exception conflict){book=vault.load();}
+    bank=new Bank(getNoBackupFilesDir(),vault);return ()->{draw();if(getIntent().getData()!=null)callback(getIntent());else if(bank.ready()){scheduleDaily();if(state==null&&System.currentTimeMillis()-bank.config.optLong("last")>21600000L)refresh();}};}
    catch(Exception e){return ()->loading.setText("Coffre inaccessible. Conservez les données de l’application.");}
   });
  }
@@ -53,7 +59,7 @@ public class Main extends Activity {
   if(!Daily.schedule(this))msg("Synchronisation quotidienne indisponible. Actualisation manuelle possible.");
  }
  protected void onDestroy(){worker.shutdown();super.onDestroy();}
- public void onBackPressed(){if(!busy){if(tab!=0){tab=0;draw();}else super.onBackPressed();}}
+ public void onBackPressed(){if(!busy){if(tab==1&&!selected.isEmpty()){openCategory("");}else if(tab!=0){tab=0;draw();}else super.onBackPressed();}}
  int dp(int x){return Math.round(x*getResources().getDisplayMetrics().density);}
  void msg(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
  LinearLayout box(boolean horizontal){
@@ -69,16 +75,43 @@ public class Main extends Activity {
  }
  TextView btn(LinearLayout p,String text,Runnable action){
   TextView v=label(p,text,14,mint);v.setGravity(17);v.setMinHeight(dp(48));v.setTypeface(Typeface.DEFAULT_BOLD);
+  skin(v,soft);v.setBackground(new RippleDrawable(android.content.res.ColorStateList.valueOf(0x337964ed),v.getBackground(),null));
+  LinearLayout.LayoutParams space=new LinearLayout.LayoutParams(p.getOrientation()==0?0:-1,-2,p.getOrientation()==0?1:0);
+  space.setMargins(dp(3),dp(4),dp(3),dp(4));v.setLayoutParams(space);
   v.setOnClickListener(x->{if(!busy){x.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);action.run();}});
-  if(p.getOrientation()==0)v.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));
+
   return v;
  }
  LinearLayout card(String title){
-  LinearLayout l=box(false);skin(l,panel);l.setPadding(dp(8),dp(5),dp(8),dp(8));
+  LinearLayout l=box(false);skin(l,panel);l.setPadding(dp(11),dp(9),dp(11),dp(12));
   LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(12);body.addView(l,lp);
-  label(l,title,15,gold);return l;
+  label(l,title,18,white);return l;
  }
- String cash(long x){return hidden?"••••":money(x);}
+ int soft;
+ final java.text.NumberFormat euros=java.text.NumberFormat.getCurrencyInstance(Locale.FRANCE);
+ String cash(long x){
+  if(hidden)return "••••";
+  euros.setMinimumFractionDigits(x%100==0?0:2);
+  return euros.format(java.math.BigDecimal.valueOf(x,2));
+ }
+ final Map<String,Integer> offsets=new HashMap<>();
+ ScrollView viewport;
+ String page;
+ int lastTab=-1;
+ void weight(View v){v.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));}
+ TextView icon(LinearLayout parent,int id,String hint,Runnable action){
+  TextView v=btn(parent,"",action);v.setContentDescription(hint);
+  Palette glyph=new Palette(id,mint);glyph.setBounds(0,0,dp(22),dp(22));
+  v.setPadding(dp(13),0,dp(13),0);v.setCompoundDrawables(glyph,null,null,null);
+  LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(48),dp(48));lp.leftMargin=dp(4);v.setLayoutParams(lp);return v;
+ }
+ void primary(TextView v){skin(v,0xff6150d5);v.setTextColor(Color.WHITE);
+  v.setBackground(new RippleDrawable(android.content.res.ColorStateList.valueOf(0x55ffffff),v.getBackground(),null));}
+ protected void onSaveInstanceState(android.os.Bundle out){
+  super.onSaveInstanceState(out);
+  out.putInt("tab",tab);out.putBoolean("hidden",hidden);out.putString("month",month.toString());
+  if(viewport!=null&&query.isEmpty()&&selected.isEmpty())out.putInt("pos",viewport.getScrollY());
+ }
  void info(LinearLayout l,String s){label(l,s,15,white);}
  Bank bank;
  boolean dark;
@@ -86,72 +119,99 @@ public class Main extends Activity {
  Plan plan;
  void draw(){
   dark=getPreferences(0).getBoolean("nuit",(getResources().getConfiguration().uiMode&48)==32);
-  white=dark?0xfff3fbff:0xff102f46;panel=dark?0xff143348:0xffffffff;
-  mint=dark?0xff52d6ba:0xff007366;gold=dark?0xffe9c686:0xff526d80;
-  int bg=dark?0xff081e2f:0xfff1f5f8;
+  white=dark?0xfff6f5ff:0xff201e40;panel=dark?0xff202039:0xffffffff;
+  mint=dark?0xffc2b9ff:0xff5341c2;gold=dark?0xffb6b5d1:0xff666582;
+  soft=dark?0xff353254:0xffeeebff;
+  int bg=dark?0xff121225:0xfff4f4fb;
+  if(viewport!=null)offsets.put(page,viewport.getScrollY());
+  page=tab+"/"+month+"/"+selected+"/"+query;
+  int offset=offsets.getOrDefault(page,0);
   getWindow().getDecorView().setSystemUiVisibility(dark?0:8208);
   getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(panel);
   LinearLayout root=box(false);root.setBackgroundColor(bg);
   root.setOnApplyWindowInsetsListener((v,i)->{v.setPadding(i.getSystemWindowInsetLeft(),i.getSystemWindowInsetTop(),i.getSystemWindowInsetRight(),i.getSystemWindowInsetBottom());return i;});
-  LinearLayout head=box(true);root.addView(head);head.setGravity(16);head.setPadding(dp(12),dp(6),dp(12),dp(3));
-  ImageView logo=new ImageView(this);logo.setImageResource(R.mipmap.launcher);head.addView(logo,dp(38),dp(38));
-  label(head,"CAP",22,white);head.addView(new View(this),new LinearLayout.LayoutParams(0,1,1));
-  btn(head,hidden?"Afficher":"Masquer",()->{hidden=!hidden;draw();}).setLayoutParams(new LinearLayout.LayoutParams(-2,-2));
-  TextView settings=btn(head,"⚙",this::settings);settings.setTextSize(24);settings.setContentDescription("Réglages");settings.setLayoutParams(new LinearLayout.LayoutParams(dp(52),-2));
-  ScrollView scroll=new ScrollView(this);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-  scroll.setOnTouchListener(new View.OnTouchListener(){
-   float y;
-   public boolean onTouch(View v,MotionEvent e){
-    if(e.getAction()==0)y=scroll.getScrollY()==0?e.getRawY():Float.MAX_VALUE;
-    if(e.getAction()==1&&e.getRawY()-y>dp(90)&&!busy)refresh();
-    return false;
-   }
-  });
+  LinearLayout head=box(true);root.addView(head);head.setBackgroundColor(bg);head.setGravity(16);head.setPadding(dp(16),dp(10),dp(16),dp(10));
+  ImageView logo=new ImageView(this);logo.setImageDrawable(new Palette(9,Color.WHITE));logo.setPadding(dp(7),dp(7),dp(7),dp(7));skin(logo,0xff6553e2);head.addView(logo,dp(40),dp(40));
+  weight(label(head,tab==0?"CAP":tabs[tab],23,white));
+  icon(head,hidden?4:3,hidden?"Afficher les montants":"Masquer les montants",()->{hidden=!hidden;draw();});
+  icon(head,5,"Réglages",this::settings);
+  ScrollView scroll=new ScrollView(this);viewport=scroll;root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
   body=box(false);body.setBackgroundColor(bg);body.setPadding(dp(16),0,dp(16),dp(22));scroll.addView(body);
   LinearLayout nav=box(true);root.addView(nav);nav.setBackgroundColor(panel);nav.setPadding(dp(6),dp(6),dp(6),dp(6));
   for(int i=0;i<3;i++){
-   int j=i;TextView v=btn(nav,tabs[i],()->{tab=j;selected="";query="";limit=60;draw();});
-   v.setPadding(0,dp(9),0,dp(9));if(i==tab)skin(v,0x2421b69f);else v.setTextColor(gold);
+   int j=i;TextView v=btn(nav,tabs[i],()->{if(tab!=j){tab=j;selected="";query="";draw();}});
+   int ink=i==tab?mint:gold;
+   v.setTextColor(ink);v.setTextSize(13);v.setPadding(0,dp(7),0,dp(7));
+   Palette glyph=new Palette(i,ink);glyph.setBounds(0,0,dp(22),dp(22));v.setCompoundDrawables(null,glyph,null,null);
+   v.setCompoundDrawablePadding(dp(4));if(i!=tab)v.setBackgroundColor(panel);v.setSelected(i==tab);
   }
   if(tab!=2){
    LinearLayout dates=box(true);dates.setBackgroundColor(bg);body.addView(dates);dates.setGravity(16);
-   btn(dates,"❮",()->{month=month.minusMonths(1);draw();}).setContentDescription("Mois précédent");
-   label(dates,month.format(java.time.format.DateTimeFormatter.ofPattern("MMMM yyyy",Locale.FRANCE)),18,white);
-   btn(dates,"❯",()->{month=month.plusMonths(1);draw();}).setContentDescription("Mois suivant");
+   dates.setPadding(0,0,0,dp(12));
+   icon(dates,6,"Mois précédent",()->{month=month.minusMonths(1);draw();});
+   String date=month.format(java.time.format.DateTimeFormatter.ofPattern("MMMM yyyy",Locale.FRANCE));
+   TextView heading=label(dates,Character.toUpperCase(date.charAt(0))+date.substring(1),18,white);heading.setGravity(17);weight(heading);
+   icon(dates,7,"Mois suivant",()->{month=month.plusMonths(1);draw();});
   }
   plan=new Plan(book,month);
   ArrayList<Row> sorted=new ArrayList<>(book.rows);sorted.sort((a,b)->b.date.compareTo(a.date));
   if(tab==0)home(sorted);else if(tab==1)expenses(sorted);else goals(sorted);
   setContentView(root);
-  if(android.animation.ValueAnimator.areAnimatorsEnabled()){body.setAlpha(.5f);body.setTranslationY(dp(7));body.animate().translationY(0).alpha(1).setDuration(210);}
+  if(offset>0)scroll.addOnLayoutChangeListener(new View.OnLayoutChangeListener(){
+   public void onLayoutChange(View view,int a,int b,int c,int d,int e,int f,int g,int h){
+    scroll.removeOnLayoutChangeListener(this);scroll.scrollTo(0,offset);
+   }
+  });
+  boolean changed=lastTab!=tab;lastTab=tab;
+  if(changed&&android.animation.ValueAnimator.areAnimatorsEnabled()){body.setAlpha(.5f);body.setTranslationY(dp(7));body.animate().translationY(0).alpha(1).setDuration(210);}
  }
  void gauge(LinearLayout l,long amount,long total){
   if(!hidden){Art art=new Art(this,0,(double)amount/Math.max(1,total),null);l.addView(art,-1,dp(8));}
  }
  void openCategory(String cat){tab=1;selected=cat;query="";draw();}
+ void metric(LinearLayout p,String text,String amount){
+  LinearLayout l=box(false);l.setBackgroundColor(0);p.addView(l);weight(l);
+  label(l,text,14,0xffd5d3ff).setPadding(dp(9),0,0,0);
+  label(l,amount,20,Color.WHITE).setPadding(dp(9),dp(3),0,dp(6));
+ }
+ void categoryIcon(LinearLayout line,String name){
+  int id=name.equals("Courses")?10:name.equals("Restaurants")?11:name.equals("Loyer")||name.equals("Logement")?0:name.equals("Revenus")?9:name.equals("Loisirs")||name.equals("Sport")?12:14;
+  int color=id==10||id==9?(dark?0xff68e5c7:0xff087568):id==11||id==12?(dark?0xffffbf83:0xffa65310):mint;
+  ImageView icon=new ImageView(this);icon.setImageDrawable(new Palette(id,color));skin(icon,(color&0xffffff)|0x1c000000);
+  icon.setPadding(dp(8),dp(8),dp(8),dp(8));
+  LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(36),dp(36));lp.leftMargin=dp(4);lp.rightMargin=dp(3);line.addView(icon,lp);
+ }
  void home(List<Row> rows){
   Totals t=plan.totals;
-  LinearLayout hero=card("DISPONIBLE ESTIMÉ");
-  ((TextView)hero.getChildAt(0)).setTextColor(0xff99ecda);
-  GradientDrawable gradient=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{navy,0xff10555e});gradient.setCornerRadius(dp(24));hero.setBackground(gradient);
-  label(hero,plan.review>0?"À vérifier":t.income==0?"À compléter":cash(plan.available),32,0xffffffff);
+  LinearLayout hero=card("Disponible estimé   ›");
+  hero.setBackground(new Palette(-1,0));hero.setMinimumHeight(dp(210));
+  TextView caption=(TextView)hero.getChildAt(0);caption.setTextColor(0xffe6e1ff);caption.setTextSize(15);
+  TextView value=label(hero,plan.review>0?"À vérifier":t.income==0?"À compléter":cash(plan.available),37,Color.WHITE);
+  value.setPadding(dp(9),0,dp(68),dp(4));value.setLetterSpacing(-.035f);
+  hero.addView(new View(this),new LinearLayout.LayoutParams(-1,dp(40),1));
+  LinearLayout stats=box(true);stats.setBackgroundColor(0);hero.addView(stats);
+  metric(stats,"Dépenses",cash(t.out));metric(stats,"Épargne versée",cash(t.saved));
+  hero.setOnClickListener(v->finances());
+  LinearLayout sync=box(false);skin(sync,panel);sync.setPadding(dp(7),dp(3),dp(7),dp(5));
+  LinearLayout.LayoutParams sl=new LinearLayout.LayoutParams(-1,-2);sl.bottomMargin=dp(12);body.addView(sync,sl);
+  LinearLayout line=box(true);sync.addView(line);line.setGravity(16);
+  LinearLayout details=box(false);line.addView(details);weight(details);
   if(bank.config.has("last")){
    if(bank.config.optBoolean("balance")){
     for(Row row:rows)if(row.key.equals("bank-balance")){
-     label(hero,row.name+"   "+cash(row.amount)+"  •  "+row.date,14,0xff99ecda);break;
+     label(details,"Solde   "+cash(row.amount),16,white).setTypeface(Typeface.DEFAULT_BOLD);break;
     }
-   }else label(hero,"Solde bancaire indisponible",15,0xffffd087);
-   if(bank.config.optInt("count")==0)label(hero,"Aucune opération reçue sur 90 jours",15,0xffffd087);
-   else label(hero,"Détail carte différée à vérifier",14,0xffffd087);
+   }else label(details,"Solde indisponible",15,gold);
+   if(bank.config.optInt("count")==0)label(details,"Aucune opération sur 90 jours",14,gold);
   }
-  label(hero,"Dépenses   "+cash(t.out)+"\nÉpargne versée   "+cash(t.saved)+"   /   "+cash(plan.target),15,0xffe8fafa);
-  TextView status=btn(hero,bank.status()+"   ›",()->{if(bank.ready())refresh();else connect();});status.setTextColor(0xff91ebd9);
-  hero.setOnClickListener(v->finances());
-  if(!book.rows.isEmpty())btn(hero,"Détail du calcul   ›",this::finances).setTextColor(0xffe6f4f4);
+  label(details,bank.status(),14,mint).setTypeface(Typeface.DEFAULT_BOLD);
+  line.setOnClickListener(v->{if(!busy){if(bank.ready())refresh();else connect();}});
+  icon(line,bank.ready()?8:13,bank.ready()?"Actualiser":"Connecter",line::performClick);
+  if(bank.config.has("last"))label(sync,"Carte différée · détail à vérifier",13,gold).setOnClickListener(v->settings());
   if(book.rows.isEmpty()&&!bank.ready()){
    LinearLayout start=card("Bienvenue à bord");
    info(start,"Chaque euro a une destination.");
-   btn(start,"Configurer mon mois   →",this::setup);
+   primary(btn(start,"Configurer mon mois   →",this::setup));
   }else{
    if(plan.review>0)btn(body,plan.review+" opération(s) à contrôler",()->openCategory("#"));
    if(t.income==0)btn(body,"Saisir un revenu reçu",()->edit(null,0,"Revenus"));
@@ -163,11 +223,13 @@ public class Main extends Activity {
   for(Row r:plan.budgets.values()){
    if(n++==3)break;
    long used=t.by.getOrDefault(r.cat,0L);
-   TextView v=label(budgets,r.cat+"     "+cash(used)+" / "+cash(r.amount)+"   ›",16,white);
-   v.setOnClickListener(x->openCategory(r.cat));gauge(budgets,used,r.amount);
+   LinearLayout row=box(true);budgets.addView(row);row.setGravity(16);
+   row.setPadding(0,dp(6),0,dp(6));categoryIcon(row,r.cat);weight(label(row,r.cat,15,white));label(row,cash(used)+" / "+cash(r.amount),14,gold);
+   row.setOnClickListener(x->openCategory(r.cat));gauge(budgets,used,r.amount);
    if(tip.isEmpty())tip=r.amount>=used?"Il reste "+cash(r.amount-used)+" pour « "+r.cat+" ».":"« "+r.cat+" » dépasse le budget de "+cash(used-r.amount)+".";
   }
-  btn(budgets,"Gérer les budgets",this::finances);
+  budgets.addView(new View(this),-1,dp(10));
+  btn(budgets,n==0?"Créer un budget":"Gérer les budgets",this::finances);
   Row goal=null;for(Row r:rows)if(r.kind==8&&(goal==null||norm(r.name).contains("polynesie")))goal=r;
   if(goal!=null){
    LinearLayout g=card(goal.name+"   ›");g.addView(new Art(this,2,hidden?0:(double)saved(goal)/Math.max(1,goal.amount),null),-1,dp(100));long s=saved(goal);info(g,cash(s)+" sur "+cash(goal.amount));gauge(g,s,goal.amount);g.setOnClickListener(v->{tab=2;draw();});
@@ -178,22 +240,35 @@ public class Main extends Activity {
   Totals t=plan.totals;
   if(selected.isEmpty()){
    LinearLayout l=card("Dépenses nettes");
-   label(l,cash(t.out),29,white);
+   label(l,cash(t.out),30,white).setPadding(dp(9),0,dp(9),dp(5));
    long previous=book.totals(month.minusMonths(1)).out;
-   info(l,"Mois précédent   "+cash(previous)+"  •  données partielles");
+   if(previous!=0)info(l,"Mois précédent   "+cash(previous)+"  •  données partielles");
    if(!hidden&&!t.by.isEmpty()){
-    l.addView(new Art(this,1,1,new ArrayList<>(t.by.values())),-1,dp(150));
-    int i=0;
-    for(String name:t.by.keySet()){
-     long v=t.by.get(name);if(v<=0)continue;
-     LinearLayout line=box(true);l.addView(line);
-     label(line,"●",16,Art.colors[i++%Art.colors.length]);label(line,name+"   "+cash(v)+"    ›",16,white);
-     line.setOnClickListener(x->openCategory(name));
+    List<String> cats=new ArrayList<>(t.by.keySet());cats.removeIf(k->t.by.get(k)<=0);
+    cats.sort((a,b)->Long.compare(t.by.get(b),t.by.get(a)));
+    if(!cats.isEmpty()){
+     LinearLayout chart=box(true);l.addView(chart);chart.setGravity(16);
+     ArrayList<Long> amounts=new ArrayList<>();for(String cat:cats)amounts.add(t.by.get(cat));
+     chart.addView(new Art(this,1,1,amounts),new LinearLayout.LayoutParams(0,dp(125),.38f));
+     LinearLayout legend=box(false);chart.addView(legend,new LinearLayout.LayoutParams(0,-2,.62f));
+     for(int i=0;i<Math.min(3,cats.size());i++){
+      String name=cats.get(i);LinearLayout line=box(true);legend.addView(line);line.setGravity(16);
+      label(line,"●",14,Art.colors[i]).setPadding(dp(4),0,dp(3),0);
+      TextView v=label(line,name,14,white);weight(v);v.setPadding(dp(3),dp(9),0,dp(9));
+      label(line,cash(t.by.get(name)),14,gold);line.setOnClickListener(x->openCategory(name));
+     }
     }
    }
+   if(!t.by.isEmpty())btn(l,"Toutes les catégories   ›",()->{
+    String[] choices=t.by.keySet().toArray(new String[0]);
+    new AlertDialog.Builder(this).setTitle("Catégories").setItems(choices,(d,i)->openCategory(choices[i])).show();
+   });
+   long unknown=rows.stream().filter(r->r.budget()&&Classifier.UNKNOWN.equals(r.cat)&&month.equals(YearMonth.from(r.date))).count();
+   if(unknown>0)btn(body,"À classer   ·   "+unknown,()->openCategory(Classifier.UNKNOWN));
+   if(plan.review>0)btn(body,"À contrôler   ·   "+plan.review,()->openCategory("#"));
   }else{
    btn(body,"‹   Toutes les opérations",()->openCategory(""));
-   if(!selected.equals("#")){
+   if(!selected.equals("#")&&!selected.equals(Classifier.UNKNOWN)){
     LinearLayout l=card(selected);long sum=t.by.getOrDefault(selected,0L);
     label(l,cash(sum),26,white);
     Row r=plan.budgets.get(selected);
@@ -208,13 +283,28 @@ public class Main extends Activity {
     btn(l,r==null?"Créer ce budget":"Modifier ce budget",()->edit(r,7,selected));
    }
   }
-  LinearLayout actions=box(true);skin(actions,panel);body.addView(actions);
-  btn(actions,"＋ Ajouter",()->edit(null,0));btn(actions,"Importer",this::chooseImport);btn(actions,"Filtrer",this::filter);
-  int count=0;
+  LinearLayout actions=box(true);actions.setBackgroundColor(0);body.addView(actions);actions.setPadding(0,0,0,dp(8));
+  primary(btn(actions,"＋ Ajouter",()->edit(null,0)));btn(actions,"Importer",this::chooseImport);btn(actions,"Filtrer",this::filter);
+  int count=0;LocalDate previousDate=null;LinearLayout group=null;
   for(Row r:rows)if((r.kind<5||r.kind==11||r.kind==13)&&month.equals(YearMonth.from(r.date))&&(selected.isEmpty()||selected.equals("#")&&r.kind==13||allocation(r).containsKey(selected))&&norm(r.name+" "+r.cat+" "+types[r.kind]).contains(norm(query))){
    if(++count>limit)continue;
-   LinearLayout l=card(r.date+"   •   "+(r.kind==0?(r.cat.contains("|")?"Dépense répartie":r.cat):types[r.kind]));
-   label(l,r.name+"    "+cash(r.kind==11?-r.amount:r.amount),16,white);
+   if(!r.date.equals(previousDate)){
+    previousDate=r.date;group=card(r.date.format(java.time.format.DateTimeFormatter.ofPattern("EEEE d MMMM",Locale.FRANCE)));
+    TextView title=(TextView)group.getChildAt(0);title.setTextColor(gold);title.setTextSize(14);
+   }
+   LinearLayout l=box(false);group.addView(l);
+   LinearLayout line=box(true);l.addView(line);line.setGravity(16);
+   categoryIcon(line,r.cat);LinearLayout text=box(false);line.addView(text);weight(text);
+   TextView name=label(text,r.name,15,white);name.setTypeface(Typeface.DEFAULT_BOLD);
+   name.setPadding(dp(8),dp(12),0,dp(4));name.setMaxLines(2);name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+   String category=r.cat.contains("|")?"Répartie":r.cat;
+   TextView tag=label(text,(r.kind==0?"":types[r.kind]+"  ")+(r.budget()||r.kind==13?category:""),14,mint);
+   tag.setPadding(dp(8),dp(3),0,dp(10));
+   if((r.budget()||r.kind==13)&&!r.cat.contains("|")){
+    tag.append("  ›");tag.setOnClickListener(view->assign(r));
+   }
+   long amount=r.kind==11?-r.amount:r.amount;
+   label(line,cash(amount),15,amount>0?(dark?0xff6ae5cc:0xff007465):white).setTypeface(Typeface.DEFAULT_BOLD);
    if(r.cat.contains("|")&&!hidden)allocation(r).forEach((c,a)->info(l,c+"   "+cash(a)));
    if(r.batch.startsWith("date:")&&!r.batch.substring(5).equals(r.date.toString()))info(l,"Comptabilisé le "+r.batch.substring(5));
    l.setOnClickListener(v->edit(r,r.kind));
@@ -226,11 +316,25 @@ public class Main extends Activity {
   }
   if(count>limit)btn(body,"Voir la suite",()->{limit+=60;draw();});
  }
+ void assign(Row old){
+  if(hidden||busy)return;
+  ArrayList<String> names=new ArrayList<>(Arrays.asList(Classifier.CHOICES));
+  for(String cat:plan.budgets.keySet())if(!names.contains(cat))names.add(cat);
+  CheckBox remember=new CheckBox(this);remember.setButtonTintList(android.content.res.ColorStateList.valueOf(mint));remember.setText("Mémoriser pour ce commerce");
+  remember.setEnabled(Classifier.learnable(Classifier.merchant(old.name)));remember.setTextColor(white);
+  LinearLayout top=box(false);label(top,old.name,16,white);top.addView(remember);
+  new AlertDialog.Builder(this,dark?android.R.style.Theme_Material_Dialog_Alert:android.R.style.Theme_Material_Light_Dialog_Alert)
+   .setCustomTitle(top).setItems(names.toArray(new String[0]),(dialog,index)->{
+    Book next=copy();Row r=new Row(old.kind,old.date,old.name,old.amount,names.get(index));
+    r.batch=old.batch;r.key=old.key;next.rows.set(next.rows.indexOf(old),r);
+    if(remember.isChecked())Classifier.learn(next,r);commit(next);
+   }).setNegativeButton("Annuler",null).setPositiveButton("Détails",(d,i)->edit(old,old.kind)).show();
+ }
  long saved(Row goal){
   long s=0;for(Row r:book.rows)if((r.kind==11||r.kind==14)&&r.cat.equals(goal.name))s+=r.amount;return s;
  }
  void goals(List<Row> rows){
-  label(body,"Mes destinations",24,white);
+
   int count=0;
   for(Row r:rows)if(r.kind==8){
    count++;long s=saved(r),left=Math.max(0,r.amount-s);
@@ -241,10 +345,10 @@ public class Main extends Activity {
    label(g,cash(s)+" sur "+cash(r.amount),21,white);
    gauge(g,s,r.amount);
    info(g,"Reste   "+cash(left)+"\nEffort mensuel   "+cash(monthly(r,now,s)));
-   btn(g,"＋   Verser",()->edit(null,11,r.name));
+   primary(btn(g,"＋   Ajouter un versement",()->edit(null,11,r.name)));
    btn(g,"Modifier le projet",()->edit(r,8));
    for(Row x:rows)if((x.kind==15||x.kind==14||x.kind==11)&&x.cat.equals(r.name)){
-    TextView v=label(g,x.date+"   "+x.name+"  "+cash(x.amount),14,white);v.setOnClickListener(z->edit(x,x.kind));
+    TextView v=label(g,x.date.format(java.time.format.DateTimeFormatter.ofPattern("dd MMM",Locale.FRANCE))+"   "+x.name+"  "+cash(x.amount),14,white);v.setOnClickListener(z->edit(x,x.kind));
    }
    btn(g,"＋   Échéance",()->edit(null,15,r.name));
    LinearLayout sim=card("Et si j’économisais plus ?");
@@ -258,7 +362,7 @@ public class Main extends Activity {
   if(count==0){
    LinearLayout g=card("Polynésie 2027");g.addView(new Art(this,2,0,null),-1,dp(155));info(g,"Chaque euro a une destination.");
   }
-  btn(body,"＋   Créer un objectif",()->edit(null,8));
+  primary(btn(body,"＋   Créer un objectif",()->edit(null,8)));
  }
  void setup(){
   if(hidden)return;
@@ -297,7 +401,8 @@ public class Main extends Activity {
  }
  EditText field(LinearLayout l,String hint,String value){
   EditText e=new EditText(l.getContext());e.setTextColor(white);e.setHintTextColor(gold);e.setHint(hint);e.setText(value);e.setSingleLine();e.setSaveEnabled(false);e.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
-  l.addView(e);return e;
+  skin(e,soft);e.setPadding(dp(14),dp(13),dp(14),dp(13));e.setMinHeight(dp(50));
+  LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(dp(4),dp(4),dp(4),dp(4));l.addView(e,lp);return e;
  }
  String val(EditText e){return e.getText().toString().trim();}
  AlertDialog dialog(String title,LinearLayout content,String yes,Runnable action){
@@ -317,7 +422,7 @@ public class Main extends Activity {
  }
  Book copy(){Book b=new Book();b.rows.addAll(book.rows);return b;}
  void commit(Book next){
-  async(()->{vault.save(next);return ()->{book=next;draw();};});
+  async(()->{Book updated=Book.decode(next.encode());Classifier.fill(updated);vault.save(updated);return ()->{book=updated;draw();};});
  }
  void edit(Row old,int k,String... preset){
   if(hidden){msg("Réaffichez les montants pour modifier.");return;}
@@ -332,7 +437,7 @@ public class Main extends Activity {
   EditText date=field(l,"AAAA-MM-JJ",(old==null?def:old.date).toString());
   EditText cat=field(l,"Catégorie",old!=null?old.cat:preset.length>0?preset[0]:"");
   if(k<5||k==13||k==7||k==9){
-   String[] choices={"Courses","Restaurants","Loyer","Logement","Transport","Carburant","Abonnements","Santé","Sport","Loisirs","Shopping","Cadeaux","Vacances","Compléments","Autres","Revenus","Remboursement Courses"};
+   String[] choices=Classifier.CHOICES;
    btn(l,"Choisir une catégorie",()->new AlertDialog.Builder(this).setItems(choices,(a,i)->{if(k==7)name.setText(choices[i]);else cat.setText(choices[i]);}).show());
   }
   if(k==11||k==14||k==15)cat.setEnabled(false);
@@ -344,7 +449,7 @@ public class Main extends Activity {
   if(k==7){cat.setVisibility(View.GONE);name.setHint("Catégorie du budget");if(preset.length>0)name.setText(preset[0]);}
   if(k==12&&old==null)name.setText("Épargne mensuelle");
   if(k==14&&old==null)name.setText("Déjà épargné");
-  CheckBox learn=new CheckBox(this);learn.setTextColor(white);learn.setText("Mémoriser ce libellé pour les imports futurs");if(k<5)l.addView(learn);
+  CheckBox learn=new CheckBox(this);learn.setButtonTintList(android.content.res.ColorStateList.valueOf(mint));learn.setTextColor(white);learn.setText("Mémoriser pour les opérations similaires");if(k<5||k==13)l.addView(learn);
   TextView divide=old!=null&&old.budget()&&old.amount<0?btn(l,"Répartir en deux catégories",()->{}):null;
   TextView del=old==null?null:btn(l,"Supprimer",()->{});
   TextView undo=old!=null&&!old.batch.isEmpty()&&!old.batch.startsWith("date:")?btn(l,"Annuler tout cet import",()->{}):null;
@@ -353,18 +458,18 @@ public class Main extends Activity {
    if((k<5||k==13)&&type>=5)throw new IllegalArgumentException();
    String label=val(name),category=k==7?label:val(cat);
    if((k==7||k==9)&&category.isEmpty()||k==9&&norm(label).isEmpty())throw new IllegalArgumentException();
-   Row r=new Row(type,Statement.day(val(date)),label,k==9?0:cents(val(amount)),category.isEmpty()&&k<5?book.category(label):category);
+   Row r=new Row(type,Statement.day(val(date)),label,k==9?0:cents(val(amount)),category.isEmpty()&&k<5?book.category(label,cents(val(amount))):category);
    if(k==8)for(Row x:book.rows)if(x!=old&&x.kind==8&&norm(x.name).equals(norm(label)))throw new IllegalArgumentException();
    if(k==8&&old!=null&&!label.equals(old.name)&&linked(old))throw new IllegalArgumentException();
    if(k==12&&old==null&&book.rows.stream().anyMatch(x->x.kind==12)){msg("Modifiez l’objectif existant dans Mon mois.");return;}
-   if((k==11||k==0||k==2||k==3)&&r.date.isAfter(LocalDate.now()))throw new IllegalArgumentException();
+   if((type==11||type==0||type==2||type==3)&&r.date.isAfter(LocalDate.now()))throw new IllegalArgumentException();
    Book b=copy();
-   if(old!=null){r.batch=old.batch;r.key=old.key;b.rows.remove(old);}
+   if(old!=null){r.batch=old.batch;r.key=old.key;b.rows.set(b.rows.indexOf(old),r);}
    if(k==6)r.key=new String[]{"","quarter","annual"}[freq.getSelectedItemPosition()];
    if(k==8&&old==null&&!val(initial).isEmpty())b.rows.add(new Row(14,LocalDate.now(),"Déjà épargné",cents(val(initial)),label));
-   b.rows.add(r);
-   if(learn.isChecked()&&!r.cat.contains("|"))b.rows.add(new Row(9,r.date,r.name,0,r.cat));
-   if(k<5&&b.rows.stream().anyMatch(x->x!=r&&x.kind<5&&x.fingerprint().equals(r.fingerprint())))confirm("Opération semblable existante. Ajouter quand même ?",()->commit(b));else commit(b);
+   if(old==null)b.rows.add(r);
+   if(learn.isChecked()&&!r.cat.contains("|"))Classifier.learn(b,r);
+   if(type<5&&b.rows.stream().anyMatch(x->x!=r&&x.kind<5&&x.fingerprint().equals(r.fingerprint())))confirm("Opération semblable existante. Ajouter quand même ?",()->commit(b));else commit(b);
   });
   if(divide!=null)divide.setOnClickListener(v->{
    d.dismiss();LinearLayout parts=box(false);
@@ -416,7 +521,7 @@ public class Main extends Activity {
   info(l,"Contrôlez les signes et les types. Les similitudes sont décochées. Touchez longuement pour changer le type. Pour solder un encours, modifiez la ligne existante.");
   for(Row r:rows){
    boolean same=!seen.add(r.fingerprint());if(same)dup++;else sum+=r.amount;
-   CheckBox check=new CheckBox(this);check.setTextColor(white);check.setChecked(!same);boxes.add(check);l.addView(check);
+   CheckBox check=new CheckBox(this);check.setButtonTintList(android.content.res.ColorStateList.valueOf(mint));check.setTextColor(white);check.setChecked(!same);boxes.add(check);l.addView(check);
    Runnable update=()->check.setText((same?"Similaire • ":"")+r.date+"   "+money(r.amount)+"\n"+r.name+"\n"+types[r.kind]+" / "+r.cat);
    update.run();
    check.setOnLongClickListener(v->{new AlertDialog.Builder(this,dark?android.R.style.Theme_Material_Dialog_Alert:android.R.style.Theme_Material_Light_Dialog_Alert).setItems(Arrays.copyOf(types,5),(d,i)->{r.kind=i;update.run();}).show();return true;});
@@ -491,7 +596,7 @@ public class Main extends Activity {
   });
  }
  void settings(){
-  new AlertDialog.Builder(this,dark?android.R.style.Theme_Material_Dialog_Alert:android.R.style.Theme_Material_Light_Dialog_Alert).setTitle("CAP Privé   •   0.3.1").setItems(new String[]{"Mon mois",bank.ready()?"État bancaire":"Connecter ma banque",dark?"Mode clair":"Mode sombre","Sauvegarder","Restaurer","Déconnecter la banque","Effacer le carnet"},(d,i)->{
+  new AlertDialog.Builder(this,dark?android.R.style.Theme_Material_Dialog_Alert:android.R.style.Theme_Material_Light_Dialog_Alert).setTitle("CAP Privé   •   0.4.0").setItems(new String[]{"Mon mois",bank.ready()?"État bancaire":"Connecter ma banque",dark?"Mode clair":"Mode sombre","Sauvegarder","Restaurer","Déconnecter la banque","Effacer le carnet"},(d,i)->{
    if(i==0)finances();
    if(i==1){
     if(!bank.ready())connect();
