@@ -29,19 +29,8 @@ final class Book {
   boolean budget(){return kind<=2;}
  }
  ArrayList<Row> rows=new ArrayList<>();
- String category(String name){
-  String n=" "+norm(name)+" ";
-  if(n.contains(" wero ")&&n.contains(" loyer "))return "Loyer";
-  if(n.contains(" wero ")&&n.contains(" concert "))return "Loisirs";
-  for(int i=rows.size()-1;i>=0;i--){
-   Row r=rows.get(i);
-   if(r.kind==9&&!norm(r.name).isEmpty()&&n.contains(" "+norm(r.name)+" "))return r.cat;
-  }
-  String[] patterns={"dac|station|essence|carburant","leclerc|grand frais|super u|intermarche|carrefour|lidl|aldi","loyer|electricite|edf","myprotein","mc donald s|mcdonald s|mcdo","salaire|paie","sncf|ter","netflix|spotify","concert|cinema","pharmacie","restaurant|burger king|kfc"};
-  String[] cats={"Carburant","Courses","Loyer","Compléments","Restaurants","Revenus","Train","Abonnements","Loisirs","Santé","Restaurants"};
-  for(int i=0;i<patterns.length;i++)if(n.matches(".* ("+patterns[i]+") .*"))return cats[i];
-  return "À vérifier";
- }
+ String category(String name){return Classifier.classify(this,name,0);}
+ String category(String name,long amount){return Classifier.classify(this,name,amount);}
  boolean possible(Row r){
   for(Row x:rows)if(x.kind<5&&x.fingerprint().equals(r.fingerprint()))return true;
   return false;
