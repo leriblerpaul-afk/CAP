@@ -265,6 +265,7 @@ final class Palette extends Drawable {
   Rect b=getBounds();c.save();c.translate(b.left,b.top);
   if(index>=0){
    c.scale(b.width()/24f,b.height()/24f);p.setStyle(Paint.Style.STROKE);c.drawPath(path,p);
+  }else if(index==-2){c.scale(b.width()/360f,b.height()/210f);coins(c);
   }else{
    c.scale(b.width()/360f,b.height()/210f);
    Path clip=new Path();clip.addRoundRect(0,0,360,210,25,25,Path.Direction.CW);c.clipPath(clip);
@@ -277,11 +278,48 @@ final class Palette extends Drawable {
    layer(c,0xff292463,17);
    layer(c,0xff403787,18);
    layer(c,0xff252153,19);
-   layer(c,0xfffff4dc,20);
+   island(c);layer(c,0xfffff4dc,20);
    layer(c,0xffffbb89,21);
    p.setColor(0x99a79bfa);for(int i=0;i<9;i++)c.drawRoundRect(251+i*37%63,129+i*7%12,263+i*37%63,130+i*7%12,1,1,p);
   }
   c.restore();
+ }
+ void coins(Canvas c){
+  Path clip=new Path();clip.addRoundRect(0,0,360,210,25,25,Path.Direction.CW);c.clipPath(clip);
+  p.setAlpha(255);p.setShader(new LinearGradient(0,190,360,0,0xff242055,0xff6e54d5,Shader.TileMode.CLAMP));c.drawPaint(p);p.setShader(null);
+  p.setColor(0x15ffffff);c.drawCircle(313,36,89,p);c.drawCircle(313,36,66,p);
+  for(int j=0;j<2;j++){
+   float x=j==0?303:269;
+   for(int i=0;i<(j==0?4:2);i++){
+    float y=(j==0?78:90)-i*9;
+    p.setColor(0xffcc773e);c.drawOval(x-24,y-1,x+24,y+12,p);
+    p.setColor(0xffffb058);c.drawRoundRect(x-24,y-2,x+24,y+7,2,2,p);
+    p.setColor(0xffffe39e);c.drawOval(x-24,y-8,x+24,y+7,p);
+    p.setColor(0xfff9b555);c.drawOval(x-18,y-5,x+18,y+4,p);
+   }
+  }
+  c.save();c.translate(292,40);c.rotate(-14);
+  p.setColor(0xfff5984f);c.drawCircle(2,3,21,p);
+  p.setColor(0xffffe9a1);c.drawCircle(0,0,21,p);
+  p.setColor(0xffffb763);c.drawCircle(0,0,16,p);
+  p.setColor(0xff794437);p.setTextSize(21);p.setFakeBoldText(true);c.drawText("€",-6,7,p);p.setFakeBoldText(false);c.restore();
+  spark(c,246,52,7);spark(c,331,23,5);spark(c,332,83,4);
+ }
+ void spark(Canvas c,float x,float y,float s){
+  c.save();c.translate(x,y);c.scale(s,s);p.setColor(0xfffff8dd);
+  Path star=new Path();star.moveTo(0,-1);star.quadTo(.1f,0,1,0);star.quadTo(.1f,.1f,0,1);star.quadTo(-.1f,0,-1,0);star.quadTo(0,-.1f,0,-1);c.drawPath(star,p);c.restore();
+ }
+ void island(Canvas c){
+  c.save();c.translate(355,115);
+  p.setColor(0xff211d54);c.drawOval(-40,-8,28,8,p);
+  Path trunk=new Path();trunk.moveTo(-14,1);trunk.quadTo(-24,-31,-10,-53);trunk.quadTo(-20,-27,-7,1);c.drawPath(trunk,p);
+  c.translate(-10,-52);
+  for(int i=0;i<6;i++){
+   c.save();c.rotate(i*32-62);
+   Path leaf=new Path();leaf.moveTo(0,0);leaf.quadTo(-20,-19,-36,3);leaf.quadTo(-16,-6,0,0);
+   c.drawPath(leaf,p);c.restore();
+  }
+  c.restore();spark(c,228,27,4);spark(c,260,53,3);spark(c,323,17,3);
  }
  void layer(Canvas c,int color,int data){p.setColor(color);c.drawPath(vector(data),p);}
 }
