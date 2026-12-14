@@ -62,10 +62,11 @@ final class Book {
  Totals totals(YearMonth month){
   Totals t=new Totals();
   for(Row r:rows){
-   if(r.kind==1)t.pending-=r.amount;
+   if(r.kind==1&&r.amount<0)t.pending-=r.amount;
    if(!YearMonth.from(r.date).equals(month))continue;
    if(r.kind==0||r.kind==3||r.kind==4||r.kind==11)t.cash+=r.kind==11?-r.amount:r.amount;
    if(r.kind==11)t.saved+=r.amount;
+   if(r.kind==1&&r.amount>0)continue;
    if(r.budget()){
     if(r.amount>0&&!r.cat.startsWith("Remboursement"))t.income+=r.amount;
     else {
